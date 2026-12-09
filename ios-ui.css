@@ -1,14 +1,7 @@
 /* Web interpretation of Apple's iOS 27 design guidance (WWDC26 and HIG Materials):
    floating glass only for navigation; content and scoring remain solid. */
-body {
-  background: #edf3ef;
-  background-image: radial-gradient(ellipse at 14% 0%, #daede3, transparent 48%),
-                    radial-gradient(ellipse at 88% 10%, #e1ecec, transparent 40%);
-}
-html.dark body {
-  background: #111916;
-  background-image: radial-gradient(ellipse at 12% 0%, #203d32, transparent 52%);
-}
+body { background: #f2f2f4; }
+html.dark body { background: #111211; }
 #main-app, #mobile-menu {
   --ba-ink: #182a22;
   --ba-muted: #446155;
@@ -103,11 +96,25 @@ html.dark #main-app, html.dark #mobile-menu {
   .burnaby-dock button[aria-current] { background: var(--ba-chip); color: var(--ba-green); box-shadow: inset 0 1px 0 var(--ba-highlight); }
   #main-app :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { font-size: 16px; }
   #main-app:has(:is(input,textarea):focus) .burnaby-dock { visibility: hidden; }
+  /* More is a navigation layer. Blur the backdrop, not its labels or scores. */
+  #mobile-menu-overlay { background: rgba(13,22,18,.48); }
+  @supports ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))) {
+    #mobile-menu-overlay {
+      background: rgba(13,22,18,.36);
+      -webkit-backdrop-filter: blur(8px) saturate(112%);
+      backdrop-filter: blur(8px) saturate(112%);
+    }
+  }
   #mobile-menu { background: var(--ba-sheet); padding-bottom: max(20px,env(safe-area-inset-bottom,0px)); overflow-y: auto; }
   #mobile-menu :is(a, button) { display: flex; align-items: center; min-height: 44px; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .burnaby-dock { background: var(--ba-glass); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #mobile-menu-overlay {
+    background: rgba(13,22,18,.58);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   #main-app .tab-enter, #main-app .tab-leave { animation-duration: 1ms !important; }
