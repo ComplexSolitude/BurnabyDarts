@@ -340,14 +340,9 @@
                                 <input type="date" id="match-date-input" class="mt-1 w-full px-3 py-2 text-left border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-emerald-500 focus:border-emerald-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Leave blank to use today's date.</p>
                             </div>
-                            <details id="opposition-lineup-setup" hidden class="mb-4 rounded-xl border border-gray-200 p-3 dark:border-gray-600">
-                                <summary class="cursor-pointer font-semibold dark:text-white">Opposition players (optional)</summary>
-                                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Shown to spectators on Current Match. First names or nicknames are fine; leave unknown names blank.</p>
-                                <div id="opposition-lineup-fields" class="mt-3 space-y-3"></div>
-                                <button type="button" id="save-opposition-lineup" class="mt-3 w-full min-h-[44px] rounded-xl bg-blue-700 px-3 font-semibold text-white disabled:opacity-50">Save opposition names</button>
-                                <p id="opposition-lineup-status" class="mt-2 text-sm dark:text-gray-200" role="status"></p>
-                            </details>
+                            <p id="lineup-help" class="mb-3 text-sm text-gray-600 dark:text-gray-300" hidden>Enter both sides for each game. Opposition names are optional and visible to spectators.</p>
                             <div id="fixture-setup-form" class="space-y-4"></div>
+                            <p id="match-lineup-status" class="mt-2 text-sm dark:text-gray-200" role="status"></p>
                             <div class="mt-6 space-y-3">
                                 <button id="create-fixture-btn" class="w-full bg-emerald-600 text-white py-3 px-4 rounded-xl hover:bg-emerald-700 transition-colors duration-200 font-semibold text-lg">Start Fixture</button>
                                 <button id="cancel-match-btn" class="hidden w-full bg-red-500 text-white py-2 px-4 rounded-xl hover:bg-red-600 transition-colors duration-200 font-medium">Cancel Match</button>
@@ -1114,7 +1109,6 @@
             updateTeamSwitcherStyles('match');
             updateTeamSwitcherStyles('fixtures');
             renderSeasonManagement();
-            renderFixturePlayerSelectors();
             renderFixtureSetup();
             renderLiveMatch();
             renderLeaderboard();
@@ -1720,130 +1714,110 @@
             }
         }
 
+        const lineupDrafts = new Map();
+
+        function currentSetupFixture() {
+            return state.userRole === 'admin' ? getAdminLiveFixture().fixture : state.fixture;
+        }
+
         function renderFixturePlayerSelectors() {
+            renderMatchLineup(currentSetupFixture());
+        }
+
+        function renderMatchLineup(fixture) {
             const form = ui.fixtureForm;
-            form.innerHTML = '';
-
-            // Determine which team's fixture to show (same logic as renderFixtureSetup)
-            let fixtureToShow = null;
-            let teamToShow = null;
-
-            if (state.userRole === 'admin') {
-                const live = getAdminLiveFixture();
-                teamToShow = live.teamToShow;
-                fixtureToShow = live.fixture;
-            } else {
-                // For non-admins, use their assigned team's fixture
-                fixtureToShow = state.fixture.id ? state.fixture : null;
-                teamToShow = state.userTeam;
-            }
-
-            // If there's no active fixture, don't render the form
-            if (!fixtureToShow) {
-                form.style.display = 'none';
-                return;
-            } else {
-                form.style.display = '';
-            }
-
-            const teamPlayers = state.players.filter(p => p.team === teamToShow && !p.archived);
-
-            GAME_TITLES.forEach((title, i) => {
-                const isDoubles = title.includes("Doubles");
-                const gameSetupEl = document.createElement('div');
-                gameSetupEl.className = 'mb-4 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg';
-
-                // Get current player selections if there's an active fixture
-                const currentGame = fixtureToShow?.games?.[i];
-                const currentP1Id = currentGame?.playerIds?.[0] || '';
-                const currentP2Id = currentGame?.playerIds?.[1] || '';
-                
-                // Get player names for current selections
-                const currentP1Name = currentP1Id ? (state.players.find(p => p.id === currentP1Id)?.name || '') : '';
-                const currentP2Name = currentP2Id ? (state.players.find(p => p.id === currentP2Id)?.name || '') : '';
-        
-                let selectorsHtml = `
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">${title}</label>
-                    <div class="grid grid-cols-1 ${isDoubles ? 'sm:grid-cols-2' : ''} gap-2">
-                        <div class="relative">
-                            <input 
-                                type="text" 
-                                id="game-${i}-p1-input" 
-                                data-game-index="${i}"
-                                data-player-slot="p1"
-                                placeholder="Select or type player name"
-                                value="${currentP1Name}"
-                                class="player-selector-input w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-emerald-500 focus:border-emerald-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                autocomplete="off">
-                            <div id="game-${i}-p1-dropdown" class="player-dropdown hidden absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl shadow-lg max-h-48 overflow-y-auto"></div>
-                        </div>
-                `;
-        
-                if (isDoubles) {
-                    selectorsHtml += `
-                        <div class="relative">
-                            <input 
-                                type="text" 
-                                id="game-${i}-p2-input" 
-                                data-game-index="${i}"
-                                data-player-slot="p2"
-                                placeholder="Select or type player name"
-                                value="${currentP2Name}"
-                                class="player-selector-input w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-emerald-500 focus:border-emerald-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                autocomplete="off">
-                            <div id="game-${i}-p2-dropdown" class="player-dropdown hidden absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl shadow-lg max-h-48 overflow-y-auto"></div>
-                        </div>
-                    `;
-                }
-        
-                selectorsHtml += '</div>';
-                gameSetupEl.innerHTML = selectorsHtml;
-                form.appendChild(gameSetupEl);
-            });
-        
-            // Set up dropdown functionality
-            setupPlayerSelectors();
-        }
-
-        function setupPlayerSelectors() {
-            const inputs = document.querySelectorAll('.player-selector-input');
-
-            // Determine which team to show (same logic as renderFixtureSetup)
-            let teamToShow = null;
-
-            if (state.userRole === 'admin') {
-                teamToShow = getAdminLiveFixture().teamToShow;
-            } else {
-                teamToShow = state.userTeam;
-            }
-
-            const teamPlayers = state.players.filter(p => p.team === teamToShow);
-        
-            inputs.forEach(input => {
-                const gameIndex = input.dataset.gameIndex;
-                const playerSlot = input.dataset.playerSlot;
-                const dropdown = document.getElementById(`game-${gameIndex}-${playerSlot}-dropdown`);
-        
-                // Show dropdown on focus
-                input.addEventListener('focus', () => {
-                    showPlayerDropdown(input, dropdown, teamPlayers, '');
-                });
-        
-                // Filter dropdown on input
-                input.addEventListener('input', (e) => {
-                    const searchTerm = e.target.value.toLowerCase();
-                    showPlayerDropdown(input, dropdown, teamPlayers, searchTerm);
-                });
-        
-                // Hide dropdown when clicking outside
-                document.addEventListener('click', (e) => {
-                    if (!input.contains(e.target) && !dropdown.contains(e.target)) {
-                        dropdown.classList.add('hidden');
+            const help = document.getElementById('lineup-help');
+            const status = document.getElementById('match-lineup-status');
+            const visible = Boolean(fixture?.id);
+            form.style.display = visible ? '' : 'none';
+            help.hidden = !visible;
+            if (!visible) return;
+            const games = fixture.games || [];
+            const key = fixture.id + ':' + games.map(game => game.type + ' ' + game.title).join('|');
+            const editable = canEditOppositionLineup(fixture);
+            if (form.dataset.key !== key) {
+                form.dataset.key = key;
+                form.dataset.fixtureId = fixture.id;
+                form.replaceChildren();
+                status.textContent = '';
+                games.forEach((game, index) => {
+                    const row = document.createElement('fieldset');
+                    row.className = 'min-w-0 rounded-xl bg-gray-50 p-3 dark:bg-gray-700/50';
+                    const legend = document.createElement('legend');
+                    legend.className = 'px-1 text-sm font-semibold text-gray-700 dark:text-gray-200';
+                    legend.textContent = game.title || `Game ${index + 1}`;
+                    row.appendChild(legend);
+                    const matchup = document.createElement('div');
+                    matchup.className = 'grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-4';
+                    for (const side of ['burnaby', 'opposition']) {
+                        if (side === 'opposition') {
+                            const versus = document.createElement('span');
+                            versus.className = 'self-center text-xs font-semibold uppercase text-gray-500 dark:text-gray-300';
+                            versus.textContent = 'vs';
+                            matchup.appendChild(versus);
+                        }
+                        const column = document.createElement('div');
+                        column.className = 'min-w-0 space-y-2';
+                        const heading = document.createElement('p');
+                        heading.className = 'break-words text-sm font-semibold text-gray-700 dark:text-gray-200';
+                        heading.textContent = side === 'burnaby' ? 'Burnaby' : 'Opposition';
+                        column.appendChild(heading);
+                        for (let slot = 0; slot < oppositionSlotCount(game); slot++) {
+                            const wrap = document.createElement('div');
+                            wrap.className = 'relative min-w-0';
+                            const input = document.createElement('input');
+                            const inputKey = `${side}:${index}:${slot}`;
+                            input.type = 'text';
+                            input.className = 'block min-w-0 w-full rounded-xl border border-gray-300 bg-white px-2 py-2 text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white sm:px-3';
+                            input.dataset.lineupField = inputKey;
+                            input.dataset.side = side;
+                            input.dataset.gameIndex = String(index);
+                            input.dataset.slot = String(slot);
+                            input.autocomplete = 'off';
+                            input.placeholder = side === 'burnaby' ? `Player ${slot + 1}` : 'Optional';
+                            input.setAttribute('aria-label', `${legend.textContent}: ${heading.textContent} player ${slot + 1}`);
+                            if (side === 'burnaby') input.id = `game-${index}-p${slot + 1}-input`;
+                            else input.maxLength = OPPOSITION_NAME_MAX;
+                            wrap.appendChild(input);
+                            if (side === 'burnaby') {
+                                const dropdown = document.createElement('div');
+                                dropdown.className = 'player-dropdown hidden absolute z-10 mt-1 min-w-full max-w-[80vw] max-h-48 overflow-y-auto rounded-xl border bg-white shadow-lg dark:bg-gray-800 dark:text-white';
+                                wrap.appendChild(dropdown);
+                                const roster = () => state.players.filter(player => player.team === fixture.team && !player.archived);
+                                input.addEventListener('focus', () => showPlayerDropdown(input, dropdown, roster(), ''));
+                                input.addEventListener('input', () => showPlayerDropdown(input, dropdown, roster(), input.value.trim().toLowerCase()));
+                            }
+                            const recordDraft = () => {
+                                if (!lineupDrafts.has(fixture.id)) lineupDrafts.set(fixture.id, new Map());
+                                lineupDrafts.get(fixture.id).set(inputKey, { side, index, slot, value: input.value });
+                                status.textContent = 'Unsaved lineup';
+                            };
+                            input.addEventListener('input', recordDraft);
+                            input.addEventListener('change', recordDraft);
+                            column.appendChild(wrap);
+                        }
+                        matchup.appendChild(column);
                     }
+                    row.appendChild(matchup);
+                    form.appendChild(row);
                 });
+            }
+
+            const drafts = lineupDrafts.get(fixture.id);
+            form.querySelectorAll('[data-lineup-field]').forEach(input => {
+                const { lineupField, side, gameIndex, slot } = input.dataset;
+                input.disabled = !editable;
+                const draft = drafts?.get(lineupField);
+                if (draft) {
+                    if (input.value !== draft.value) input.value = draft.value;
+                } else if (input !== document.activeElement) {
+                    const playerId = games[gameIndex]?.playerIds?.[slot];
+                    input.value = side === 'opposition' ? fixture.oppositionLineup?.[gameIndex]?.[slot] || '' :
+                        (playerId ? state.players.find(player => player.id === playerId)?.name || '' : '');
+                }
             });
         }
-        
+
         function showPlayerDropdown(input, dropdown, players, searchTerm) {
             const filtered = players.filter(p => 
                 p.name.toLowerCase().includes(searchTerm) && !p.archived
@@ -1855,9 +1829,10 @@
             if (searchTerm && !filtered.find(p => p.name.toLowerCase() === searchTerm)) {
                 const customOption = document.createElement('div');
                 customOption.className = 'px-3 py-2 hover:bg-emerald-100 dark:hover:bg-emerald-900 cursor-pointer border-b border-gray-200 dark:border-gray-700';
-                customOption.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-medium">+ Add "${searchTerm}" as new player</span>`;
+                customOption.textContent = `+ Add "${input.value.trim()}" as new player`;
                 customOption.addEventListener('click', () => {
-                    input.value = searchTerm;
+                    input.value = input.value.trim();
+                    input.dispatchEvent(new Event('change'));
                     dropdown.classList.add('hidden');
                 });
                 dropdown.appendChild(customOption);
@@ -1871,6 +1846,7 @@
                     option.textContent = player.name;
                     option.addEventListener('click', () => {
                         input.value = player.name;
+                        input.dispatchEvent(new Event('change'));
                         dropdown.classList.add('hidden');
                     });
                     dropdown.appendChild(option);
@@ -1886,7 +1862,6 @@
         }
      
 
-        const oppositionDrafts = new Map();
         const OPPOSITION_NAME_MAX = 60;
 
         function oppositionSlotCount(game) {
@@ -1922,98 +1897,91 @@
             return lineup;
         }
 
-        function renderOppositionLineupSetup(fixture) {
-            const panel = document.getElementById('opposition-lineup-setup');
-            const fields = document.getElementById('opposition-lineup-fields');
-            panel.hidden = !canEditOppositionLineup(fixture);
-            if (panel.hidden) return;
-
-            const key = fixture.id + ':' + (fixture.games || []).map(game => game.type + ' ' + game.title).join('|');
-            const status = document.getElementById('opposition-lineup-status');
-            if (fields.dataset.key !== key) {
-                fields.dataset.key = key;
-                fields.dataset.fixtureId = fixture.id;
-                fields.replaceChildren();
-                status.textContent = '';
-                (fixture.games || []).forEach((game, index) => {
-                    const row = document.createElement('fieldset');
-                    const legend = document.createElement('legend');
-                    legend.className = 'text-sm font-semibold dark:text-white';
-                    legend.textContent = game.title || `Game ${index + 1}`;
-                    row.appendChild(legend);
-                    const grid = document.createElement('div');
-                    grid.className = 'mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2';
-                    for (let slot = 0; slot < oppositionSlotCount(game); slot++) {
-                        const label = document.createElement('label');
-                        label.className = 'block text-sm text-gray-700 dark:text-gray-200';
-                        label.textContent = `Opposition player ${slot + 1}`;
-                        const input = document.createElement('input');
-                        input.type = 'text';
-                        input.maxLength = OPPOSITION_NAME_MAX;
-                        input.autocomplete = 'off';
-                        input.dataset.gameIndex = String(index);
-                        input.dataset.slot = String(slot);
-                        input.className = 'mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white';
-                        input.addEventListener('input', () => {
-                            if (!oppositionDrafts.has(fixture.id)) oppositionDrafts.set(fixture.id, new Map());
-                            oppositionDrafts.get(fixture.id).set(`${index}:${slot}`, { index, slot, value: input.value });
-                            status.textContent = 'Unsaved names';
-                        });
-                        label.appendChild(input);
-                        grid.appendChild(label);
-                    }
-                    row.appendChild(grid);
-                    fields.appendChild(row);
-                });
-            }
-
-            const drafts = oppositionDrafts.get(fixture.id);
-            fields.querySelectorAll('input').forEach(input => {
-                const { gameIndex, slot } = input.dataset;
-                const draft = drafts?.get(`${gameIndex}:${slot}`);
-                if (draft) {
-                    if (input.value !== draft.value) input.value = draft.value;
-                } else if (input !== document.activeElement) {
-                    input.value = fixture.oppositionLineup?.[gameIndex]?.[slot] || '';
-                }
-            });
-            if (drafts?.size && status.textContent !== 'Saving…') status.textContent = 'Unsaved names';
+        function gameHasLineupLocked(game) {
+            return (game.legsWon || 0) + (game.legsLost || 0) > 0 || game.highCheckout ||
+                game.fines || game.finesList?.length || game.playerScores?.some(scores =>
+                    Object.values(scores || {}).some(value => Array.isArray(value) ? value.length > 0 : Boolean(value)));
         }
 
-        async function saveOppositionLineup() {
-            const fields = document.getElementById('opposition-lineup-fields');
-            const fixtureId = fields.dataset.fixtureId;
-            const fixture = state.userRole === 'admin' ? getAdminLiveFixture().fixture : state.fixture;
-            if (!canEditOppositionLineup(fixture) || fixture.id !== fixtureId) return;
+        function buildMatchLineupPatch(fixture, homeChanges, oppositionChanges) {
+            const patch = {};
+            if (homeChanges.size) {
+                patch.games = fixture.games.map((game, index) => {
+                    const update = homeChanges.get(index);
+                    if (!update) return game;
+                    if (JSON.stringify(game.playerIds || []) === JSON.stringify(update.ids)) return game;
+                    if (JSON.stringify(game.playerIds || []) !== JSON.stringify(update.before) || gameHasLineupLocked(game)) {
+                        throw new Error(`${game.title}: the Burnaby lineup can’t be changed once scores are entered or another scorer has changed it.`);
+                    }
+                    return { ...game, playerIds: update.ids, playerScores: update.ids.map(() => ({})) };
+                });
+            }
+            if (oppositionChanges.length) patch.oppositionLineup = mergeOppositionLineup(fixture, oppositionChanges);
+            return patch;
+        }
 
-            const draft = oppositionDrafts.get(fixtureId);
-            const status = document.getElementById('opposition-lineup-status');
+        let savingMatchLineup = false;
+        async function saveMatchLineup() {
+            if (savingMatchLineup) return;
+            const fixture = currentSetupFixture();
+            if (!canEditOppositionLineup(fixture) || fixture.id !== ui.fixtureForm.dataset.fixtureId) return;
+            const fixtureId = fixture.id;
+            const draft = lineupDrafts.get(fixtureId);
+            const status = document.getElementById('match-lineup-status');
             if (!draft?.size) { status.textContent = 'No changes to save.'; return; }
             const sent = new Map(draft);
-            const button = document.getElementById('save-opposition-lineup');
+            const away = [...sent.values()].filter(change => change.side === 'opposition');
+            const home = [...sent.values()].filter(change => change.side === 'burnaby');
+            const button = document.getElementById('update-teams-btn');
+            savingMatchLineup = true;
             button.disabled = true;
             status.textContent = 'Saving…';
             try {
+                const homeChanges = new Map();
+                for (const index of new Set(home.map(change => change.index))) {
+                    const game = fixture.games[index];
+                    if (!game) throw new Error('Match setup changed. Reload and try again.');
+                    const before = game.playerIds || [];
+                    const ids = Array.from({ length: oppositionSlotCount(game) }, (_, slot) => before[slot] || '');
+                    for (const change of home.filter(item => item.index === index)) {
+                        const name = change.value.trim();
+                        if (!name) { ids[change.slot] = ''; continue; }
+                        const existing = state.players.find(player => !player.archived && player.team === fixture.team &&
+                            player.name.toLowerCase() === name.toLowerCase());
+                        if (existing) ids[change.slot] = existing.id;
+                        else {
+                            if (gameHasLineupLocked(game)) throw new Error(`${game.title} already has scores. The Burnaby lineup hasn’t been changed.`);
+                            ids[change.slot] = await getOrCreatePlayer(name, fixture.team);
+                            if (!ids[change.slot]) throw new Error(`Couldn’t save ${game.title}. Check the Burnaby player name and try again.`);
+                        }
+                    }
+                    if (!ids[0] && ids[1]) throw new Error(`Fill the first Burnaby player before the second in ${game.title}.`);
+                    const selected = ids.filter(Boolean);
+                    if (new Set(selected).size !== selected.length) throw new Error(`A player can’t partner themselves in ${game.title}.`);
+                    homeChanges.set(index, { before, ids: selected });
+                }
                 const ref = doc(state.db, FIXTURES_COLLECTION, fixtureId);
                 await runTransaction(state.db, async transaction => {
                     const snap = await transaction.get(ref);
                     if (!snap.exists() || !canEditOppositionLineup({ ...snap.data(), id: fixtureId })) {
                         throw new Error('Match setup changed or is no longer editable.');
                     }
-                    transaction.update(ref, { oppositionLineup: mergeOppositionLineup(snap.data(), [...sent.values()]) });
+                    transaction.update(ref, buildMatchLineupPatch(snap.data(), homeChanges, away));
                 });
                 for (const [key, entry] of sent) if (draft.get(key) === entry) draft.delete(key);
-                if (!draft.size) oppositionDrafts.delete(fixtureId);
-                if (fields.dataset.fixtureId === fixtureId) status.textContent = draft.size ? 'Some names are still unsaved.' : 'Opposition names saved.';
+                if (!draft.size) lineupDrafts.delete(fixtureId);
+                if (ui.fixtureForm.dataset.fixtureId === fixtureId) status.textContent = draft.size ? 'Some changes are still unsaved.' : 'Lineup saved.';
             } catch (error) {
-                console.error('Could not save opposition lineup', error);
-                if (fields.dataset.fixtureId === fixtureId) status.textContent = 'Not saved. Your entries are still here; check the match and try again.';
+                console.error('Could not save match lineup', error);
+                if (ui.fixtureForm.dataset.fixtureId === fixtureId) status.textContent = `Not saved. ${error.message || 'Your entries are still here; please try again.'}`;
             } finally {
                 button.disabled = false;
+                savingMatchLineup = false;
             }
         }
 
         function renderFixtureSetup() {
+            renderFixturePlayerSelectors();
             const isDisabled = state.userRole === 'viewer' || state.userRole === 'scorer' || (!state.userTeam && state.isLoggedIn && state.userRole !== 'viewer');
 
             // Determine which team's fixture to show
@@ -2033,7 +2001,6 @@
             }
 
             const hasActiveFixture = activeFixtureForTeam !== null;
-            renderOppositionLineupSetup(activeFixtureForTeam);
 
             // Show/hide team switcher for admins (only when both teams have matches)
             const teamSwitcher = document.getElementById('setup-team-switcher');
@@ -2112,10 +2079,10 @@
                     updateBtn = document.createElement('button');
                     updateBtn.id = 'update-teams-btn';
                     updateBtn.className = 'w-full bg-blue-600 text-white py-3 px-4 rounded-xl hover:bg-blue-700 transition-colors duration-200 font-semibold text-lg';
-                    updateBtn.textContent = 'Update Team Selections';
+                    updateBtn.textContent = 'Save Match Lineup';
                     ui.createFixtureBtn.parentNode.insertBefore(updateBtn, ui.createFixtureBtn.nextSibling);
 
-                    updateBtn.addEventListener('click', updateTeamSelections);
+                    updateBtn.addEventListener('click', saveMatchLineup);
                 }
                 updateBtn.style.display = isDisabled ? 'none' : 'block';
 
@@ -4104,18 +4071,18 @@
             }
         }
 
-        async function getOrCreatePlayer(nameInput) {
+        async function getOrCreatePlayer(nameInput, team = state.userTeam) {
             const trimmedName = nameInput.trim();
             if (!trimmedName) return null;
 
             // Check if it's an existing player ID (from datalist selection)
-            const existingById = state.players.find(p => p.id === trimmedName);
+            const existingById = state.players.find(p => p.id === trimmedName && p.team === team && !p.archived);
             if (existingById) {
                 return trimmedName;
             }
 
             // Check if a player with this exact name already exists
-            const existingByName = state.players.find(p => p.name.toLowerCase() === trimmedName.toLowerCase());
+            const existingByName = state.players.find(p => p.name.toLowerCase() === trimmedName.toLowerCase() && p.team === team && !p.archived);
             if (existingByName) {
                 return existingByName.id;
             }
@@ -4126,7 +4093,7 @@
                     return await addDoc(collection(state.db, PLAYERS_COLLECTION), {
                         name: trimmedName,
                         nickname: '',
-                        team: state.userTeam,
+                        team: team,
                         stats: {},
                         isTemporary: true // Flag for admin review
                     });
@@ -5990,7 +5957,11 @@ function closeFinePlayerModal() {
                 }
             });
             ui.createFixtureBtn.addEventListener('click', createFixture);
-            document.getElementById('save-opposition-lineup').addEventListener('click', saveOppositionLineup);
+            document.addEventListener('click', event => {
+                ui.fixtureForm.querySelectorAll('.player-dropdown:not(.hidden)').forEach(dropdown => {
+                    if (!dropdown.parentElement.contains(event.target)) dropdown.classList.add('hidden');
+                });
+            });
 
             document.addEventListener('click', (e) => {
                 if (e.target.id === 'cancel-match-btn') {
@@ -6003,81 +5974,6 @@ function closeFinePlayerModal() {
                 }
             });
 
-            // Add the update teams function
-            window.updateTeamSelections = async function() {
-                // Determine which fixture to update (same logic as renderFixtureSetup)
-                let fixtureToUpdate = null;
-
-                if (state.userRole === 'admin') {
-                    fixtureToUpdate = getAdminLiveFixture().fixture;
-                } else {
-                    fixtureToUpdate = state.fixture.id ? state.fixture : null;
-                }
-
-                if (!fixtureToUpdate || !fixtureToUpdate.id) return;
-
-                // Validate all games have players selected
-                const games = [];
-                for (let i = 0; i < GAME_TITLES.length; i++) {
-                    const title = GAME_TITLES[i];
-                    const isDoubles = title.includes("Doubles");
-
-                    const p1Input = document.getElementById(`game-${i}-p1-input`);
-                    const p1Value = p1Input.value.trim();
-
-                    const p1Id = await getOrCreatePlayer(p1Value);
-                    if (!p1Id && p1Value) {
-                        showToast(`Could not add player for ${title}.`, 'error');
-                        return;
-                    }
-
-                    const playerIds = p1Id ? [p1Id] : [];
-
-                    if (isDoubles) {
-                        const p2Input = document.getElementById(`game-${i}-p2-input`);
-                        const p2Value = p2Input.value.trim();
-
-                        const p2Id = await getOrCreatePlayer(p2Value);
-
-                        if (p1Id && p2Id && p1Id === p2Id) {
-                            showToast(`A player cannot play with themselves in ${title}.`, 'error');
-                            return;
-                        }
-
-                        if (p2Id) playerIds.push(p2Id);
-                    }
-
-                    // Keep existing game data but update player selections
-                    const existingGame = fixtureToUpdate.games[i];
-                    const updatedGame = {
-                        ...existingGame,
-                        playerIds: playerIds,
-                        type: isDoubles ? 'doubles' : 'singles'
-                    };
-
-                    // If player selection changed, reset player-specific scores but keep game stats
-                    if (JSON.stringify(existingGame.playerIds) !== JSON.stringify(playerIds)) {
-                        updatedGame.playerScores = playerIds.map(() => ({
-                            scores100: 0,
-                            scores140: 0,
-                            scores180: 0,
-                            sillyThings: 0,
-                        }));
-                    }
-
-                    games.push(updatedGame);
-                }
-
-                try {
-                    const fixtureRef = doc(state.db, FIXTURES_COLLECTION, fixtureToUpdate.id);
-                    await updateDoc(fixtureRef, { games: games });
-                    showToast("Team selections updated successfully!");
-                    switchTab('live');
-                } catch (error) {
-                    console.error("Error updating teams:", error);
-                    showToast("Could not update team selections.", 'error');
-                }
-            };
             ui.prevGameBtn.addEventListener('click', () => {
                 if (!scoreSaveFailed && state.currentGameIndex > 0) {
                     triggerHaptic('light');
