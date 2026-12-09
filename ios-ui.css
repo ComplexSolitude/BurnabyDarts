@@ -1,0 +1,115 @@
+/* Web interpretation of Apple's iOS 27 design guidance (WWDC26 and HIG Materials):
+   floating glass only for navigation; content and scoring remain solid. */
+body {
+  background: #edf3ef;
+  background-image: radial-gradient(ellipse at 14% 0%, #daede3, transparent 48%),
+                    radial-gradient(ellipse at 88% 10%, #e1ecec, transparent 40%);
+}
+html.dark body {
+  background: #111916;
+  background-image: radial-gradient(ellipse at 12% 0%, #203d32, transparent 52%);
+}
+#main-app, #mobile-menu {
+  --ba-ink: #182a22;
+  --ba-muted: #446155;
+  --ba-sheet: #fbfdfc;
+  --ba-border: #dce8e0;
+  --ba-green: #0a6443;
+  --ba-chip: #e8f2eb;
+  --ba-glass: #f8fcfa;
+  --ba-glass-tint: rgba(248,252,250,.86);
+  --ba-edge: rgba(35,68,54,.32);
+  --ba-highlight: rgba(255,255,255,.95);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  color: var(--ba-ink);
+}
+html.dark #main-app, html.dark #mobile-menu {
+  --ba-ink: #f1faf5;
+  --ba-muted: #bbd2c7;
+  --ba-sheet: #18231e;
+  --ba-border: #31463a;
+  --ba-green: #a5f4c5;
+  --ba-chip: #243a30;
+  --ba-glass: #1a2922;
+  --ba-glass-tint: rgba(24,38,31,.88);
+  --ba-edge: rgba(166,196,181,.40);
+  --ba-highlight: rgba(231,255,242,.25);
+}
+.burnaby-header {
+  min-height: 70px; display: grid; grid-template-columns: minmax(0,1fr) auto;
+  align-items: center; gap: 8px; margin: 2px 2px 12px; padding: 0 4px;
+}
+.burnaby-header > :first-child { grid-column: 2; grid-row: 1; }
+.burnaby-header > :last-child { grid-column: 2; grid-row: 2; justify-self: end; }
+.burnaby-brand { grid-column: 1; grid-row: 1 / span 2; display: flex; gap: 12px; align-items: center; min-width: 0; }
+.burnaby-brand img { width: clamp(39px,11vw,57px); height: 52px; object-fit: contain; flex: none; }
+.burnaby-brand h1 { font-size: clamp(1.55rem,5.6vw,2.2rem); line-height: 1.08; font-weight: 800; letter-spacing: -.045em; }
+.burnaby-eyebrow { color: var(--ba-muted); font-weight: 750; font-size: .69rem; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 3px; }
+.burnaby-shell { border: 1px solid var(--ba-border); background: var(--ba-sheet); border-radius: 28px; min-width: 0; box-shadow: 0 12px 34px rgba(17,46,32,.06); }
+.burnaby-tab-content { padding: clamp(12px,3vw,26px); }
+.burnaby-content-panel { padding: clamp(4px,1vw,12px); }
+.burnaby-content-panel h2 { font-size: clamp(1.35rem,4.4vw,1.85rem); font-weight: 800; letter-spacing: -.035em; }
+.burnaby-chip {
+  display: inline-flex; justify-content: center; align-items: center; gap: 7px;
+  border-radius: 999px; min-width: 44px; min-height: 44px; padding: 6px 13px;
+  background: var(--ba-chip); color: var(--ba-green); font-weight: 750; border: 1px solid var(--ba-border);
+}
+.burnaby-chip svg, .burnaby-dock svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.burnaby-scoreplate {
+  background: #10563e; color: #fff; padding: clamp(14px,4vw,22px);
+  border: 1px solid #2d7257; border-radius: 24px; text-align: center;
+}
+.burnaby-scoreplate h3 { color: #c5efdb; text-transform: uppercase; font-weight: 750; font-size: .72rem; letter-spacing: .13em; }
+.burnaby-score-value { font-size: clamp(2.5rem,10vw,4.1rem); line-height: 1.12; margin: 3px 0 0; letter-spacing: -.045em; font-weight: 850; font-variant-numeric: tabular-nums; }
+#main-app :is(button, input, select, a):focus-visible, #mobile-menu :is(a, button):focus-visible { outline: 2px solid var(--ba-green); outline-offset: 3px; }
+#tab-content-live :is(.stat-btn, .score-entry-btn), #tab-content-live #undo-score-btn,
+#tab-content-match [id^="match-view-team-"], #tab-content-setup #fixture-setup-form input { min-height: 44px; }
+#tab-content-live .stat-btn { min-width: 44px; }
+#main-app #current-match-results > div, #fixture-setup-form fieldset { border-radius: 18px; }
+#main-app #current-match-results > div { min-width: 0; }
+#desktop-nav > div { border-color: var(--ba-border); }
+#desktop-nav button[aria-current] { color: var(--ba-green); }
+.burnaby-dock { display: none; }
+@media (max-width: 767px) {
+  #main-app {
+    padding-top: max(10px, env(safe-area-inset-top, 0px));
+    padding-bottom: calc(102px + env(safe-area-inset-bottom,0px));
+  }
+  .burnaby-header { grid-template-columns: minmax(0,1fr) auto auto; }
+  .burnaby-header > :first-child { grid-column: 2; grid-row: 1; }
+  .burnaby-header > :last-child { grid-column: 3; grid-row: 1; }
+  .burnaby-brand { grid-row: 1; }
+  #header-signout-btn { min-height: 44px; border-radius: 999px; }
+  .burnaby-dock {
+    display: flex; gap: 2px; align-items: stretch;
+    position: fixed; z-index: 30; bottom: calc(9px + env(safe-area-inset-bottom,0px));
+    left: max(10px,env(safe-area-inset-left,0px)); right: max(10px,env(safe-area-inset-right,0px));
+    padding: 5px; border-radius: 32px; border: 1px solid var(--ba-edge);
+    background: var(--ba-glass); box-shadow: inset 0 1px 0 var(--ba-highlight), 0 14px 30px rgba(10,30,22,.19);
+  }
+  @supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
+    .burnaby-dock {
+      background: var(--ba-glass-tint);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      backdrop-filter: blur(20px) saturate(140%);
+    }
+  }
+  .burnaby-dock button {
+    display: flex; flex: 1 1 0; min-width: 0; min-height: 51px; padding: 4px 1px;
+    align-items: center; justify-content: center; flex-direction: column; gap: 3px;
+    border-radius: 26px; color: var(--ba-muted); font-size: clamp(.61rem, 2.6vw, .72rem); font-weight: 700;
+  }
+  .burnaby-dock button[hidden] { display: none; }
+  .burnaby-dock button[aria-current] { background: var(--ba-chip); color: var(--ba-green); box-shadow: inset 0 1px 0 var(--ba-highlight); }
+  #main-app :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { font-size: 16px; }
+  #main-app:has(:is(input,textarea):focus) .burnaby-dock { visibility: hidden; }
+  #mobile-menu { background: var(--ba-sheet); padding-bottom: max(20px,env(safe-area-inset-bottom,0px)); overflow-y: auto; }
+  #mobile-menu :is(a, button) { display: flex; align-items: center; min-height: 44px; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .burnaby-dock { background: var(--ba-glass); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #main-app .tab-enter, #main-app .tab-leave { animation-duration: 1ms !important; }
+  #mobile-menu, #mobile-menu-overlay { transition-duration: 1ms !important; }
+}
