@@ -103,6 +103,34 @@
         body.modal-open {
           overflow: hidden;
         }
+        /* Pub display uses its own high-contrast layout and remains readable on smaller screens. */
+        .tv-display {
+            position: fixed; inset: 0; z-index: 80; overflow: auto;
+            color: #f8fafc; background: #071611; padding: clamp(.75rem, 2.5vw, 2.75rem);
+        }
+        .tv-display[hidden] { display: none !important; }
+        .tv-display:fullscreen { background: #071611; }
+        .tv-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 auto 1.25rem; max-width: 120rem; }
+        .tv-brand { display: flex; align-items: center; gap: .8rem; }
+        .tv-brand img { width: clamp(2.5rem, 5vw, 5rem); height: auto; }
+        .tv-heading { font-size: clamp(1.5rem, 3vw, 3rem); font-weight: 800; letter-spacing: -.025em; }
+        .tv-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+        .tv-control { min-height: 44px; padding: .35rem .8rem; border: 1px solid #527267; border-radius: .65rem; background: #19372d; color: white; font-weight: 650; }
+        .tv-control:focus-visible { outline: 3px solid #6ee7b7; outline-offset: 3px; }
+        .tv-feed { color: #bbd4ca; font-size: clamp(.9rem, 1.4vw, 1.3rem); }
+        .tv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.75rem, 2.2vw, 2.2rem); max-width: 120rem; margin: 0 auto; }
+        .tv-card { min-width: 0; padding: clamp(.85rem, 2.6vw, 2.9rem); border: 1px solid #355c4d; border-top: .33rem solid #5ee2aa; border-radius: 1.1rem; background: #10271d; overflow-wrap: anywhere; }
+        .tv-card--b { border-top-color: #7dd3fc; }
+        .tv-kicker { color: #a8d9c5; font-size: clamp(.85rem, 1.65vw, 1.5rem); font-weight: 800; text-transform: uppercase; letter-spacing: .075em; }
+        .tv-team { font-size: clamp(1.65rem, 3.5vw, 3.75rem); font-weight: 850; line-height: 1.1; margin: .3rem 0; }
+        .tv-opponent { color: #c9e4d7; font-size: clamp(1.05rem, 2.4vw, 2.55rem); font-weight: 600; }
+        .tv-total { font-size: clamp(3.85rem, 8vw, 9rem); line-height: 1.02; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.05em; margin: .4rem 0 .1rem; }
+        .tv-current { border-top: 1px solid #3b6254; margin-top: 1.15rem; padding-top: 1rem; }
+        .tv-player { font-size: clamp(1.2rem, 2.55vw, 2.7rem); line-height: 1.15; font-weight: 750; margin-top: .35rem; }
+        .tv-versus { color: #a8d9c5; font-size: clamp(.95rem, 1.7vw, 1.75rem); margin-top: .25rem; }
+        .tv-game-score { font-size: clamp(1.45rem, 3.2vw, 3.5rem); font-weight: 850; font-variant-numeric: tabular-nums; margin-top: .45rem; }
+        .tv-idle { color: #c9e4d7; font-size: clamp(1.15rem, 2.4vw, 2.5rem); margin-top: 1rem; }
+        @media (max-width: 680px) and (orientation: portrait) { .tv-grid { grid-template-columns: 1fr; } }
     </style>
     <!-- HTTPS Redirect -->
     <script>
@@ -230,6 +258,7 @@
                                 <button id="match-view-team-c" class="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors">C<span class="hidden sm:inline"> Team</span></button>
                             </div>
                         </div>
+                        <button type="button" id="open-tv-display" class="mb-2 min-h-[44px] rounded-xl bg-emerald-700 px-4 font-semibold text-white hover:bg-emerald-800">TV mode</button>
                         <p id="current-match-opponent" class="mt-1 text-sm text-gray-600 dark:text-gray-400">Live results as they come in.</p>
                         <div id="current-match-score-container" class="my-4"></div>
                         <div id="current-match-results" class="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4"></div>
@@ -759,6 +788,23 @@
         </div>
     </div>
 
+    <section id="tv-display" class="tv-display" role="dialog" aria-modal="true" aria-labelledby="tv-title" hidden>
+        <header class="tv-header">
+            <div class="tv-brand">
+                <img src="burnaby-logo.png" alt="">
+                <div>
+                    <h2 id="tv-title" class="tv-heading">Burnaby Darts</h2>
+                    <p id="tv-feed-status" class="tv-feed" role="status">Connecting to scores…</p>
+                </div>
+            </div>
+            <div class="tv-controls">
+                <button type="button" id="tv-fullscreen" class="tv-control">Full screen</button>
+                <button type="button" id="tv-exit" class="tv-control">Exit TV mode</button>
+            </div>
+        </header>
+        <div id="tv-team-panels" class="tv-grid" aria-label="Burnaby A and B match scores"></div>
+    </section>
+
     <!-- Toast Notification -->
     <div id="toast-notification" class="fixed top-0 left-1/2 text-white py-3 px-5 rounded-xl shadow-lg z-50 toast-hidden text-center w-11/12 max-w-md flex items-center gap-2" role="alert">
         <svg id="toast-icon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"></svg>
@@ -1073,6 +1119,7 @@
             renderLiveMatch();
             renderLeaderboard();
             renderCurrentMatch();
+            renderTvDisplay();
             renderFixturesTab();
             renderFines();
             renderH2HTab();
@@ -2303,6 +2350,158 @@
                 }
             });
         }
+        const tvDayFormatter = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit'
+        });
+        const tvDateFormatter = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short'
+        });
+        let tvFeedState = 'connecting';
+        let tvWakeLock = null;
+        let tvWakePending = false;
+
+        function tvDate(value) {
+            if (!value) return null;
+            const date = value.toDate ? value.toDate() : new Date(value);
+            return Number.isFinite(date.getTime()) ? date : null;
+        }
+
+        function tvFixtureForTeam(fixtures, team, now = new Date()) {
+            const teamFixtures = fixtures.filter(fixture => fixture.team === team);
+            const live = teamFixtures.find(fixture => fixture.status === 'live');
+            if (live) return { kind: 'live', fixture: live };
+            const today = tvDayFormatter.format(now);
+            const finished = teamFixtures.filter(fixture => {
+                if (fixture.status !== 'finished') return false;
+                const when = tvDate(fixture.finishedAt || fixture.scheduledDate || fixture.createdAt);
+                return when && tvDayFormatter.format(when) === today;
+            }).sort((a, b) => tvDate(b.finishedAt || b.scheduledDate || b.createdAt) -
+                tvDate(a.finishedAt || a.scheduledDate || a.createdAt))[0];
+            if (finished) return { kind: 'finished', fixture: finished };
+            const upcoming = teamFixtures.filter(fixture => {
+                const when = tvDate(fixture.scheduledDate);
+                return fixture.status === 'scheduled' && when && when.getTime() >= now.getTime() - 24 * 60 * 60 * 1000 &&
+                    (when >= now || tvDayFormatter.format(when) === today);
+            }).sort((a, b) => tvDate(a.scheduledDate) - tvDate(b.scheduledDate))[0];
+            return upcoming ? { kind: 'scheduled', fixture: upcoming } : { kind: 'idle', fixture: null };
+        }
+
+        function tvText(parent, tag, cls, value) {
+            const node = document.createElement(tag);
+            node.className = cls;
+            node.textContent = value;
+            parent.appendChild(node);
+        }
+
+        function renderTvTeam(team, result) {
+            const { kind, fixture } = result;
+            const card = document.createElement('article');
+            card.className = 'tv-card' + (team === 'B' ? ' tv-card--b' : '');
+            tvText(card, 'p', 'tv-kicker', kind === 'live' ? 'Match in progress' : kind === 'finished' ? 'Final result' :
+                kind === 'scheduled' ? 'Next match' : 'Waiting for a match');
+            tvText(card, 'h3', 'tv-team', `Burnaby Arms ${team}`);
+            if (!fixture) {
+                tvText(card, 'p', 'tv-idle', 'No live match');
+                return card;
+            }
+            tvText(card, 'p', 'tv-opponent', `vs ${fixture.oppositionName || 'Opposition TBC'}`);
+            if (kind === 'scheduled') {
+                const date = tvDate(fixture.scheduledDate);
+                tvText(card, 'p', 'tv-idle', date ? tvDateFormatter.format(date) : 'Date TBC');
+                return card;
+            }
+            const games = fixture.games || [];
+            const total = games.reduce(([won, lost], game) => [won + (game.legsWon || 0), lost + (game.legsLost || 0)], [0, 0]);
+            tvText(card, 'p', 'tv-total', `${total[0]} – ${total[1]}`);
+            tvText(card, 'p', 'tv-kicker', 'Match legs');
+            if (kind === 'finished') return card;
+            const gameIndex = Number.isInteger(fixture.activeGameIndex) ? fixture.activeGameIndex : 0;
+            const game = games[gameIndex];
+            const current = document.createElement('div');
+            current.className = 'tv-current';
+            card.appendChild(current);
+            if (!game) { tvText(current, 'p', 'tv-idle', 'Current game not yet entered'); return card; }
+            tvText(current, 'p', 'tv-kicker', `On the board · ${game.title || `Game ${gameIndex + 1}`}`);
+            const homeNames = (game.playerIds || []).map((id, playerIndex) => {
+                const player = state.players.find(p => p.id === id);
+                return player?.nickname || player?.name || game.playerNames?.[playerIndex] || 'Player TBC';
+            });
+            tvText(current, 'p', 'tv-player', homeNames.join(' & ') || 'Burnaby lineup TBC');
+            const awayNames = getOppositionNames(fixture, game, gameIndex);
+            if (awayNames.length) tvText(current, 'p', 'tv-versus', `vs ${awayNames.join(' & ')}`);
+            tvText(current, 'p', 'tv-game-score', `${game.legsWon || 0} – ${game.legsLost || 0} legs in this game`);
+            return card;
+        }
+
+        function renderTvDisplay() {
+            const panel = document.getElementById('tv-display');
+            if (panel.hidden) return;
+            const status = document.getElementById('tv-feed-status');
+            const statusText = {
+                connecting: 'Connecting to scores…', linked: 'Live score feed · A and B teams',
+                cached: 'Showing last received scores · reconnecting', error: 'Score feed unavailable · showing last known data'
+            }[tvFeedState];
+            if (status.textContent !== statusText) status.textContent = statusText;
+            const now = new Date();
+            document.getElementById('tv-team-panels').replaceChildren(
+                ...['A', 'B'].map(team => renderTvTeam(team, tvFixtureForTeam(state.allFixtures || [], team, now)))
+            );
+        }
+
+        async function keepTvAwake() {
+            const panel = document.getElementById('tv-display');
+            if (panel.hidden || document.hidden || !navigator.wakeLock || tvWakePending || (tvWakeLock && !tvWakeLock.released)) return;
+            tvWakePending = true;
+            try {
+                const lock = await navigator.wakeLock.request('screen');
+                if (panel.hidden) await lock.release();
+                else tvWakeLock = lock;
+            } catch { /* Full screen remains usable without wake lock. */ }
+            finally { tvWakePending = false; }
+        }
+
+        function bindTvDisplay() {
+            const panel = document.getElementById('tv-display');
+            const open = document.getElementById('open-tv-display');
+            const exit = document.getElementById('tv-exit');
+            const fullscreen = document.getElementById('tv-fullscreen');
+            fullscreen.hidden = !document.fullscreenEnabled || typeof panel.requestFullscreen !== 'function';
+            open.addEventListener('click', () => {
+                panel.hidden = false;
+                ui.mainApp.inert = true;
+                renderTvDisplay();
+                exit.focus();
+                void keepTvAwake();
+            });
+            const close = () => {
+                panel.hidden = true;
+                ui.mainApp.inert = false;
+                if (document.fullscreenElement === panel) void document.exitFullscreen().catch(() => {});
+                if (tvWakeLock && !tvWakeLock.released) void tvWakeLock.release().catch(() => {});
+                tvWakeLock = null;
+                open.focus();
+            };
+            exit.addEventListener('click', close);
+            panel.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && document.fullscreenElement !== panel) close();
+            });
+            fullscreen.addEventListener('click', async () => {
+                try {
+                    if (document.fullscreenElement === panel) await document.exitFullscreen();
+                    else await panel.requestFullscreen();
+                } catch { showToast('Use your browser’s fullscreen option for this display.', 'warning'); }
+            });
+            document.addEventListener('fullscreenchange', () => {
+                fullscreen.textContent = document.fullscreenElement === panel ? 'Leave full screen' : 'Full screen';
+            });
+            document.addEventListener('visibilitychange', () => { void keepTvAwake(); renderTvDisplay(); });
+            window.addEventListener('offline', () => { tvFeedState = 'cached'; renderTvDisplay(); });
+            window.addEventListener('online', () => {
+                if (tvFeedState !== 'linked') tvFeedState = 'connecting';
+                renderTvDisplay();
+            });
+        }
+
         function renderOverallScore(container, fixture = state.fixture) {
             container.innerHTML = '';
             if (!fixture.id) return;
@@ -5677,7 +5876,15 @@ function closeFinePlayerModal() {
                     render();
                 }, (error) => handleError(error, 'players'));
 
-                const fixturesUnsub = onSnapshot(query(collection(state.db, FIXTURES_COLLECTION)), (snapshot) => {
+                const fixturesUnsub = onSnapshot(query(collection(state.db, FIXTURES_COLLECTION)),
+                    { includeMetadataChanges: true }, (snapshot) => {
+                    const nextFeedState = snapshot.metadata.fromCache ? 'cached' : 'linked';
+                    if (snapshot.docChanges().length === 0 && state.allFixtures && tvFeedState !== 'connecting') {
+                        tvFeedState = nextFeedState;
+                        renderTvDisplay();
+                        return;
+                    }
+                    tvFeedState = nextFeedState;
                     ui.connectionStatus.classList.add('hidden');
                     const allFixtures = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 
@@ -5711,12 +5918,17 @@ function closeFinePlayerModal() {
                         });
 
                     render();
-                }, (error) => handleError(error, 'fixtures'));
+                }, (error) => {
+                    tvFeedState = 'error';
+                    renderTvDisplay();
+                    handleError(error, 'fixtures');
+                });
 
                     // Store all unsubscribe functions
                     state.unsubscribeFunctions.push(seasonsUnsub, playersUnsub, fixturesUnsub);
             }
 
+            bindTvDisplay();
             ui.themeToggleBtnMobile.addEventListener('click', handleThemeToggle);
 
             document.querySelector('[data-role="viewer"]').addEventListener('click', () => {
