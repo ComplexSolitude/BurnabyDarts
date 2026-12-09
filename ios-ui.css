@@ -205,3 +205,22 @@ html.dark #main-app, html.dark #mobile-menu {
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   #main-app [data-moving-glass] > .sliding-glass-indicator { background-image: none; }
 }
+
+/* Dock only: the moving lens briefly catches light on its leading edge. */
+#burnaby-mobile-dock[data-moving-glass] > .sliding-glass-indicator { overflow: hidden; }
+#burnaby-mobile-dock .dock-glass-glint {
+  position: absolute; inset: 0; border-radius: inherit; opacity: 0;
+  background: radial-gradient(ellipse at 94% 22%, rgba(255,255,255,.92), rgba(255,255,255,.27) 27%, transparent 63%);
+  box-shadow: inset -2px 1px 2px rgba(255,255,255,.50), inset -3px -2px 6px rgba(25,64,47,.21);
+}
+#burnaby-mobile-dock .dock-glass-glint[data-direction="left"] { transform: scaleX(-1); }
+#main-app#main-app #burnaby-mobile-dock[data-moving-glass] > button {
+  color: var(--ba-inactive); transition-duration: 75ms;
+}
+#main-app#main-app #burnaby-mobile-dock[data-moving-glass] > button[data-glass-lit] { color: var(--ba-selected); }
+@media (prefers-reduced-motion: reduce) {
+  #main-app#main-app #burnaby-mobile-dock[data-moving-glass] > button { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #burnaby-mobile-dock .dock-glass-glint { display: none; }
+}
