@@ -18,7 +18,10 @@ html.dark body { background: #111211; }
   --ba-menu-tint: rgba(248,252,250,.74);
   --ba-edge: rgba(35,68,54,.32);
   --ba-highlight: rgba(255,255,255,.95);
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  font-family: "Inter", system-ui, sans-serif;
+  --ba-inactive: #626b66;
+  --ba-selected: #007a4b;
+  --ba-moving-fill: #e2f7e9;
   color: var(--ba-ink);
 }
 html.dark #main-app, html.dark #mobile-menu {
@@ -35,6 +38,9 @@ html.dark #main-app, html.dark #mobile-menu {
   --ba-lens-edge: rgba(195,225,208,.33);
   --ba-segment-track: rgba(175,209,192,.09);
   --ba-menu-tint: rgba(24,38,31,.76);
+  --ba-inactive: #b0b8b4;
+  --ba-selected: #83f7b1;
+  --ba-moving-fill: #264535;
   --ba-edge: rgba(166,196,181,.40);
   --ba-highlight: rgba(231,255,242,.25);
 }
@@ -173,4 +179,29 @@ html.dark #main-app, html.dark #mobile-menu {
 @media (prefers-reduced-motion: reduce) {
   #main-app .tab-enter, #main-app .tab-leave { animation-duration: 1ms !important; }
   #mobile-menu, #mobile-menu-overlay { transition-duration: 1ms !important; }
+}
+
+/* A shared moving glass lens; button fills are the no-script fallback above. */
+#main-app [data-moving-glass]:not(.burnaby-dock) { position: relative; isolation: isolate; }
+#main-app [data-moving-glass] > .sliding-glass-indicator {
+  position: absolute; inset: 0 auto auto 0; z-index: 0; pointer-events: none;
+  box-sizing: border-box; border-radius: 999px;
+  border: 1px solid var(--ba-lens-edge); background: var(--ba-moving-fill);
+  background-image: linear-gradient(162deg, var(--ba-highlight), transparent 48%);
+  box-shadow: inset 0 1px 1px var(--ba-glass-rim), 0 2px 5px rgba(10,30,22,.13);
+}
+#main-app [data-moving-glass] > .sliding-glass-indicator[hidden] { display: none; }
+#main-app#main-app [data-moving-glass] > button {
+  position: relative; z-index: 1; color: var(--ba-inactive);
+  background: transparent; border-color: transparent; box-shadow: none;
+  transition: color 180ms ease-out;
+}
+#main-app#main-app [data-moving-glass] > :is(button[aria-current],button.bg-emerald-600,button.border-emerald-500) {
+  color: var(--ba-selected); border-color: transparent; background: transparent; box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #main-app#main-app [data-moving-glass] > button { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #main-app [data-moving-glass] > .sliding-glass-indicator { background-image: none; }
 }
