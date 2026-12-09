@@ -10,7 +10,12 @@ html.dark body { background: #111211; }
   --ba-green: #0a6443;
   --ba-chip: #e8f2eb;
   --ba-glass: #f8fcfa;
-  --ba-glass-tint: rgba(248,252,250,.86);
+  --ba-glass-tint: rgba(248,252,250,.60);
+  --ba-glass-rim: rgba(255,255,255,.94);
+  --ba-lens: rgba(255,255,255,.69);
+  --ba-lens-edge: rgba(72,99,84,.25);
+  --ba-segment-track: rgba(72,99,84,.08);
+  --ba-menu-tint: rgba(248,252,250,.74);
   --ba-edge: rgba(35,68,54,.32);
   --ba-highlight: rgba(255,255,255,.95);
   font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
@@ -24,7 +29,12 @@ html.dark #main-app, html.dark #mobile-menu {
   --ba-green: #a5f4c5;
   --ba-chip: #243a30;
   --ba-glass: #1a2922;
-  --ba-glass-tint: rgba(24,38,31,.88);
+  --ba-glass-tint: rgba(24,38,31,.64);
+  --ba-glass-rim: rgba(248,255,251,.43);
+  --ba-lens: rgba(111,146,127,.33);
+  --ba-lens-edge: rgba(195,225,208,.33);
+  --ba-segment-track: rgba(175,209,192,.09);
+  --ba-menu-tint: rgba(24,38,31,.76);
   --ba-edge: rgba(166,196,181,.40);
   --ba-highlight: rgba(231,255,242,.25);
 }
@@ -82,9 +92,12 @@ html.dark #main-app, html.dark #mobile-menu {
   }
   @supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
     .burnaby-dock {
-      background: var(--ba-glass-tint);
-      -webkit-backdrop-filter: blur(20px) saturate(140%);
-      backdrop-filter: blur(20px) saturate(140%);
+      background: linear-gradient(165deg, var(--ba-highlight), transparent 36%, transparent 76%, var(--ba-segment-track)),
+                  var(--ba-glass-tint);
+      box-shadow: inset 0 1px 1px var(--ba-glass-rim), inset 0 -1px 2px var(--ba-lens-edge),
+                  0 14px 30px rgba(10,30,22,.20);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      backdrop-filter: blur(18px) saturate(150%);
     }
   }
   .burnaby-dock button {
@@ -105,11 +118,52 @@ html.dark #main-app, html.dark #mobile-menu {
       backdrop-filter: blur(8px) saturate(112%);
     }
   }
-  #mobile-menu { background: var(--ba-sheet); padding-bottom: max(20px,env(safe-area-inset-bottom,0px)); overflow-y: auto; }
+  #mobile-menu {
+    inset: max(8px, env(safe-area-inset-top,0px)) max(8px, env(safe-area-inset-right,0px))
+      max(8px, env(safe-area-inset-bottom,0px)) auto;
+    height: auto; width: min(300px, calc(100% - 28px)); border-radius: 28px;
+    background: var(--ba-sheet); border: 1px solid var(--ba-edge);
+    box-shadow: inset 0 1px 1px var(--ba-glass-rim), 0 18px 44px rgba(10,30,22,.25);
+    padding-bottom: 20px; overflow-y: auto;
+  }
+  @supports ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))) {
+    #mobile-menu { background: var(--ba-menu-tint); -webkit-backdrop-filter: blur(18px) saturate(145%); backdrop-filter: blur(18px) saturate(145%); }
+  }
   #mobile-menu :is(a, button) { display: flex; align-items: center; min-height: 44px; }
 }
+#tab-content-fixtures > div:has(> nav[aria-label="Fixture Tabs"]) { flex-wrap: wrap; gap: 8px; }
+/* A raised glass indicator belongs to a mutually exclusive choice, not a score-entry control. */
+#main-app :is(div,nav):has(> :is(button[id^="match-view-team-"],button[id^="fixtures-view-team-"],
+  button[id^="setup-view-team-"],button[id="fixtures-tab-upcoming"])) {
+  gap: 2px; padding: 3px; border: 1px solid var(--ba-border);
+  border-radius: 999px; background: var(--ba-segment-track);
+}
+#main-app :is(button[id^="match-view-team-"],button[id^="fixtures-view-team-"],
+  button[id^="setup-view-team-"],button[id="fixtures-tab-upcoming"],button[id="fixtures-tab-previous"]) {
+  min-width: 44px; min-height: 44px; margin: 0; padding-inline: 9px;
+  border: 1px solid transparent; border-radius: 999px;
+  background: transparent; color: var(--ba-muted); font-weight: 700;
+}
+#main-app .burnaby-dock button[aria-current],
+#main-app #desktop-nav button[aria-current],
+#main-app :is(button[id^="match-view-team-"],button[id^="fixtures-view-team-"],button[id^="setup-view-team-"]).bg-emerald-600,
+#main-app :is(#fixtures-tab-upcoming,#fixtures-tab-previous).border-emerald-500,
+#mobile-menu #mobile-nav-links a.font-semibold {
+  border: 1px solid var(--ba-lens-edge); border-radius: 999px;
+  background: var(--ba-chip);
+  background-image: linear-gradient(163deg, var(--ba-lens), transparent 59%, var(--ba-segment-track));
+  color: var(--ba-green);
+  box-shadow: inset 0 1px 1px var(--ba-glass-rim), inset 0 -1px 1px var(--ba-lens-edge), 0 2px 5px rgba(10,30,22,.12);
+}
+#main-app #desktop-nav button:not([aria-current]) { border-color: transparent; }
+
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .burnaby-dock { background: var(--ba-glass); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .burnaby-dock, #mobile-menu { background: var(--ba-glass); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #main-app .burnaby-dock button[aria-current],
+  #main-app #desktop-nav button[aria-current],
+  #main-app :is(button[id^="match-view-team-"],button[id^="fixtures-view-team-"],button[id^="setup-view-team-"]).bg-emerald-600,
+  #main-app :is(#fixtures-tab-upcoming,#fixtures-tab-previous).border-emerald-500,
+  #mobile-menu #mobile-nav-links a.font-semibold { background-image: none; }
   #mobile-menu-overlay {
     background: rgba(13,22,18,.58);
     -webkit-backdrop-filter: none;
