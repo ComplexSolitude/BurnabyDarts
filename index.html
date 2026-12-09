@@ -311,6 +311,13 @@
                                 <input type="date" id="match-date-input" class="mt-1 w-full px-3 py-2 text-left border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-emerald-500 focus:border-emerald-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Leave blank to use today's date.</p>
                             </div>
+                            <details id="opposition-lineup-setup" hidden class="mb-4 rounded-xl border border-gray-200 p-3 dark:border-gray-600">
+                                <summary class="cursor-pointer font-semibold dark:text-white">Opposition players (optional)</summary>
+                                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Shown to spectators on Current Match. First names or nicknames are fine; leave unknown names blank.</p>
+                                <div id="opposition-lineup-fields" class="mt-3 space-y-3"></div>
+                                <button type="button" id="save-opposition-lineup" class="mt-3 w-full min-h-[44px] rounded-xl bg-blue-700 px-3 font-semibold text-white disabled:opacity-50">Save opposition names</button>
+                                <p id="opposition-lineup-status" class="mt-2 text-sm dark:text-gray-200" role="status"></p>
+                            </details>
                             <div id="fixture-setup-form" class="space-y-4"></div>
                             <div class="mt-6 space-y-3">
                                 <button id="create-fixture-btn" class="w-full bg-emerald-600 text-white py-3 px-4 rounded-xl hover:bg-emerald-700 transition-colors duration-200 font-semibold text-lg">Start Fixture</button>
@@ -1832,6 +1839,133 @@
         }
      
 
+        const oppositionDrafts = new Map();
+        const OPPOSITION_NAME_MAX = 60;
+
+        function oppositionSlotCount(game) {
+            return game.type === 'doubles' ? 2 : 1;
+        }
+
+        function canEditOppositionLineup(fixture) {
+            return Boolean(state.isLoggedIn && fixture?.id && fixture.status === 'live' &&
+                (state.userRole === 'admin' || (state.userRole === 'member' && fixture.team === state.userTeam)));
+        }
+
+        function getOppositionNames(fixture, game, index) {
+            const stored = fixture.oppositionLineup?.[index];
+            if (!Array.isArray(stored)) return [];
+            return stored.slice(0, oppositionSlotCount(game))
+                .filter(name => typeof name === 'string' && name.trim())
+                .map(name => name.trim());
+        }
+
+        function mergeOppositionLineup(fixture, edits) {
+            const lineup = { ...fixture.oppositionLineup };
+            for (const { index, slot, value } of edits) {
+                const game = fixture.games?.[index];
+                if (!game || slot < 0 || slot >= oppositionSlotCount(game)) continue;
+                const count = oppositionSlotCount(game);
+                const existing = lineup[index];
+                const names = Array.from({ length: count }, (_, pos) =>
+                    typeof existing?.[pos] === 'string' ? existing[pos] : '');
+                names[slot] = value.trim().slice(0, OPPOSITION_NAME_MAX);
+                if (names.some(Boolean)) lineup[index] = names;
+                else delete lineup[index];
+            }
+            return lineup;
+        }
+
+        function renderOppositionLineupSetup(fixture) {
+            const panel = document.getElementById('opposition-lineup-setup');
+            const fields = document.getElementById('opposition-lineup-fields');
+            panel.hidden = !canEditOppositionLineup(fixture);
+            if (panel.hidden) return;
+
+            const key = fixture.id + ':' + (fixture.games || []).map(game => game.type + ' ' + game.title).join('|');
+            const status = document.getElementById('opposition-lineup-status');
+            if (fields.dataset.key !== key) {
+                fields.dataset.key = key;
+                fields.dataset.fixtureId = fixture.id;
+                fields.replaceChildren();
+                status.textContent = '';
+                (fixture.games || []).forEach((game, index) => {
+                    const row = document.createElement('fieldset');
+                    const legend = document.createElement('legend');
+                    legend.className = 'text-sm font-semibold dark:text-white';
+                    legend.textContent = game.title || `Game ${index + 1}`;
+                    row.appendChild(legend);
+                    const grid = document.createElement('div');
+                    grid.className = 'mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2';
+                    for (let slot = 0; slot < oppositionSlotCount(game); slot++) {
+                        const label = document.createElement('label');
+                        label.className = 'block text-sm text-gray-700 dark:text-gray-200';
+                        label.textContent = `Opposition player ${slot + 1}`;
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.maxLength = OPPOSITION_NAME_MAX;
+                        input.autocomplete = 'off';
+                        input.dataset.gameIndex = String(index);
+                        input.dataset.slot = String(slot);
+                        input.className = 'mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white';
+                        input.addEventListener('input', () => {
+                            if (!oppositionDrafts.has(fixture.id)) oppositionDrafts.set(fixture.id, new Map());
+                            oppositionDrafts.get(fixture.id).set(`${index}:${slot}`, { index, slot, value: input.value });
+                            status.textContent = 'Unsaved names';
+                        });
+                        label.appendChild(input);
+                        grid.appendChild(label);
+                    }
+                    row.appendChild(grid);
+                    fields.appendChild(row);
+                });
+            }
+
+            const drafts = oppositionDrafts.get(fixture.id);
+            fields.querySelectorAll('input').forEach(input => {
+                const { gameIndex, slot } = input.dataset;
+                const draft = drafts?.get(`${gameIndex}:${slot}`);
+                if (draft) {
+                    if (input.value !== draft.value) input.value = draft.value;
+                } else if (input !== document.activeElement) {
+                    input.value = fixture.oppositionLineup?.[gameIndex]?.[slot] || '';
+                }
+            });
+            if (drafts?.size && status.textContent !== 'Saving…') status.textContent = 'Unsaved names';
+        }
+
+        async function saveOppositionLineup() {
+            const fields = document.getElementById('opposition-lineup-fields');
+            const fixtureId = fields.dataset.fixtureId;
+            const fixture = state.userRole === 'admin' ? getAdminLiveFixture().fixture : state.fixture;
+            if (!canEditOppositionLineup(fixture) || fixture.id !== fixtureId) return;
+
+            const draft = oppositionDrafts.get(fixtureId);
+            const status = document.getElementById('opposition-lineup-status');
+            if (!draft?.size) { status.textContent = 'No changes to save.'; return; }
+            const sent = new Map(draft);
+            const button = document.getElementById('save-opposition-lineup');
+            button.disabled = true;
+            status.textContent = 'Saving…';
+            try {
+                const ref = doc(state.db, FIXTURES_COLLECTION, fixtureId);
+                await runTransaction(state.db, async transaction => {
+                    const snap = await transaction.get(ref);
+                    if (!snap.exists() || !canEditOppositionLineup({ ...snap.data(), id: fixtureId })) {
+                        throw new Error('Match setup changed or is no longer editable.');
+                    }
+                    transaction.update(ref, { oppositionLineup: mergeOppositionLineup(snap.data(), [...sent.values()]) });
+                });
+                for (const [key, entry] of sent) if (draft.get(key) === entry) draft.delete(key);
+                if (!draft.size) oppositionDrafts.delete(fixtureId);
+                if (fields.dataset.fixtureId === fixtureId) status.textContent = draft.size ? 'Some names are still unsaved.' : 'Opposition names saved.';
+            } catch (error) {
+                console.error('Could not save opposition lineup', error);
+                if (fields.dataset.fixtureId === fixtureId) status.textContent = 'Not saved. Your entries are still here; check the match and try again.';
+            } finally {
+                button.disabled = false;
+            }
+        }
+
         function renderFixtureSetup() {
             const isDisabled = state.userRole === 'viewer' || state.userRole === 'scorer' || (!state.userTeam && state.isLoggedIn && state.userRole !== 'viewer');
 
@@ -1852,6 +1986,7 @@
             }
 
             const hasActiveFixture = activeFixtureForTeam !== null;
+            renderOppositionLineupSetup(activeFixtureForTeam);
 
             // Show/hide team switcher for admins (only when both teams have matches)
             const teamSwitcher = document.getElementById('setup-team-switcher');
@@ -2185,6 +2320,29 @@
             container.appendChild(scoreEl);
         }
 
+        function renderSpectatorGame(gameEl, fixture, game, index) {
+            const layout = document.createElement('div');
+            layout.className = 'flex items-center justify-between gap-3';
+            const names = document.createElement('div');
+            names.className = 'min-w-0 break-words';
+            const title = document.createElement('p');
+            title.className = 'font-bold dark:text-white';
+            title.textContent = game.title;
+            const matchup = document.createElement('p');
+            matchup.className = 'text-sm text-gray-600 dark:text-gray-400';
+            const ours = (game.playerIds || []).map(id => state.players.find(p => p.id === id)?.name || 'Unknown').join(' & ');
+            const opponents = getOppositionNames(fixture, game, index);
+            matchup.textContent = opponents.length ?
+                `${ours || 'Burnaby lineup TBC'} vs ${opponents.join(' & ')}` :
+                (ours || 'Lineup TBC');
+            const score = document.createElement('p');
+            score.className = 'shrink-0 whitespace-nowrap text-xl font-bold dark:text-white';
+            score.textContent = `${game.legsWon || 0} - ${game.legsLost || 0}`;
+            names.append(title, matchup);
+            layout.append(names, score);
+            gameEl.appendChild(layout);
+        }
+
         function renderCurrentMatch() {
             // Show warning if logged-in user (not viewer) has no team assigned
             if (!state.userTeam && state.isLoggedIn && state.userRole !== 'viewer') {
@@ -2279,16 +2437,7 @@
                 displayFixture.games.forEach((game, index) => {
                 const gameEl = document.createElement('div');
                 gameEl.className = `p-4 rounded-xl ${state.currentGameIndex === index ? 'bg-emerald-100 dark:bg-emerald-800/60' : 'bg-gray-50 dark:bg-gray-700/50'}`;
-                const playerNames = game.playerIds.map(id => state.players.find(p => p.id === id)?.name || 'Unknown').join(' & ');
-                gameEl.innerHTML = `
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <p class="font-bold dark:text-white">${game.title}</p>
-                            <p class="text-sm text-gray-600 dark:text-gray-400">${playerNames}</p>
-                        </div>
-                        <p class="text-xl font-bold dark:text-white">${game.legsWon || 0} - ${game.legsLost || 0}</p>
-                    </div>
-                `;
+                renderSpectatorGame(gameEl, displayFixture, game, index);
                 ui.currentMatchResults.appendChild(gameEl);
             });
         }
@@ -4463,6 +4612,7 @@
                     return await updateDoc(fixtureRef, {
                         status: 'scheduled',
                         games: emptyGames,
+                        oppositionLineup: {},
                         activeGameIndex: 0
                     });
                 });
@@ -5628,6 +5778,7 @@ function closeFinePlayerModal() {
                 }
             });
             ui.createFixtureBtn.addEventListener('click', createFixture);
+            document.getElementById('save-opposition-lineup').addEventListener('click', saveOppositionLineup);
 
             document.addEventListener('click', (e) => {
                 if (e.target.id === 'cancel-match-btn') {
