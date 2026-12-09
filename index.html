@@ -328,7 +328,12 @@
                             <h2 id="game-nav-title" class="text-xl sm:text-2xl font-bold text-center mx-2 dark:text-white"></h2>
                             <button id="next-game-btn" class="bg-gray-800 dark:bg-gray-600 text-white py-2 px-4 sm:px-5 rounded-xl hover:bg-gray-700 dark:hover:bg-gray-500 disabled:opacity-50 transition-colors duration-200 text-sm sm:text-base">Next</button>
                         </div>
-                        <div id="live-scoring-score-container" class="mb-4"></div>
+                        <div id="live-scoring-score-container" class="mb-2"></div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <p id="score-save-status" role="status" class="text-sm dark:text-gray-200">Ready</p>
+                                <button type="button" id="reload-score-btn" class="hidden min-h-[44px] rounded-lg px-3 bg-gray-200 dark:bg-gray-600 dark:text-white">Reload saved scores</button>
+                                <button type="button" id="undo-score-btn" disabled class="min-h-[44px] rounded-lg px-3 bg-gray-200 dark:bg-gray-600 dark:text-white disabled:opacity-40">Undo last score</button>
+                            </div>
                         <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
                             <h3 id="current-player-names" class="text-2xl sm:text-3xl font-bold text-center text-emerald-600 dark:text-emerald-400 mb-6"></h3>
 
@@ -364,13 +369,6 @@
                             </div>
                             <!-- Doubles Scoring -->
                             <div id="doubles-scoring-panel" class="hidden mb-6">
-                                <div class="flex flex-wrap justify-center gap-2 mb-4">
-                                    <button data-stat="scores80" class="score-entry-btn bg-emerald-600 text-white py-2 px-4 rounded-xl hover:bg-emerald-700 transition-colors duration-200 text-sm font-semibold">80+</button>
-                                    <button data-stat="scores100" class="score-entry-btn bg-emerald-600 text-white py-2 px-4 rounded-xl hover:bg-emerald-700 transition-colors duration-200 text-sm font-semibold">100+</button>
-                                    <button data-stat="scores120" class="score-entry-btn bg-emerald-600 text-white py-2 px-4 rounded-xl hover:bg-emerald-700 transition-colors duration-200 text-sm font-semibold">120+</button>
-                                    <button data-stat="scores140" class="score-entry-btn bg-emerald-600 text-white py-2 px-4 rounded-xl hover:bg-emerald-700 transition-colors duration-200 text-sm font-semibold">140+</button>
-                                    <button data-stat="scores180" class="score-entry-btn bg-emerald-600 text-white py-2 px-4 rounded-xl hover:bg-emerald-700 transition-colors duration-200 text-sm font-semibold">180</button>
-                                </div>
                                 <div class="grid grid-cols-2 gap-3 mb-3">
                                     <div class="border border-gray-200 dark:border-gray-700 p-2 rounded-xl">
                                         <h4 id="doubles-p1-name" class="text-sm font-semibold text-center mb-2 dark:text-white"></h4>
@@ -385,13 +383,13 @@
                             <div class="mb-6 max-w-xs mx-auto">
                                 <label for="high-checkout-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300 text-center">High Checkout (H/C)</label>
                                 <div class="flex gap-2 mt-1">
-                                    <input type="number" id="high-checkout-input" class="block w-full text-center text-xl p-2 border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                                    <input type="number" min="100" max="170" step="1" inputmode="numeric" id="high-checkout-input" class="block w-full text-center text-xl p-2 border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                                     <button id="log-hc-btn" class="bg-emerald-600 text-white px-4 rounded-xl hover:bg-emerald-700 transition-colors font-semibold text-sm whitespace-nowrap">Log H/C</button>
                                 </div>
                                 <div id="doubles-hc-display" class="mt-1 min-h-[1.25rem]"></div>
                             </div>
-                            <div id="fines-panel" class="mb-8 border-t dark:border-gray-700 pt-6">
-                                <h4 class="text-lg font-semibold text-center mb-3 dark:text-white">Game Incidents</h4>
+                            <details id="fines-panel" class="mb-8 border-t dark:border-gray-700 pt-6">
+                                <summary class="cursor-pointer text-lg font-semibold text-center mb-3 dark:text-white">Fines &amp; game incidents</summary>
                                 <div class="flex justify-center flex-wrap gap-2 mb-4">
                                     <button id="fine-btn-26" class="bg-red-500 text-white py-2 px-3 rounded-xl hover:bg-red-600 transition-colors duration-200 text-sm">26 (26p)</button>
                                     <button id="fine-btn-miss" class="bg-red-500 text-white py-2 px-3 rounded-xl hover:bg-red-600 transition-colors duration-200 text-sm">Miss Board (50p)</button>
@@ -401,9 +399,9 @@
                                     <!-- Individual fines will be populated here -->
                                 </div>
                                 <p class="text-center text-gray-600 dark:text-gray-400">Total Fines: <span id="stat-fines" class="font-bold">£0.00</span></p>
-                            </div>
+                            </details>
                             <div id="game-action-buttons" class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-6">
-                                <button id="finish-match-btn" class="w-full bg-emerald-600 text-white py-3 px-4 rounded-xl hover:bg-emerald-700 transition-colors duration-200 font-semibold text-lg hidden">Finish Game & Save Stats</button>
+                                <button id="finish-match-btn" class="w-full bg-emerald-600 text-white py-3 px-4 rounded-xl hover:bg-emerald-700 transition-colors duration-200 font-semibold text-lg hidden">Finish Match &amp; Save Stats</button>
                             </div>
                         </div>
                     </div>
@@ -665,7 +663,8 @@
             <h3 class="text-2xl font-bold text-center mb-4 dark:text-white">Vote for DOTD</h3>
             <p class="text-center text-gray-600 dark:text-gray-400 mb-6">The player with the most votes receives a £2.50 fine.</p>
             <div id="dotd-vote-list" class="space-y-3 mb-6"></div>
-            <button id="dotd-finish-btn" class="w-full bg-emerald-600 text-white py-3 px-4 rounded-xl font-semibold">Confirm Winner & Finish Match</button>
+            <button id="dotd-finish-btn" class="w-full bg-emerald-600 text-white py-3 px-4 rounded-xl font-semibold">Save vote &amp; finish match</button>
+            <button id="finish-without-vote-btn" class="w-full mt-2 bg-gray-200 dark:bg-gray-600 dark:text-white py-3 px-4 rounded-xl font-semibold">Finish without a vote</button>
         </div>
     </div>
 
@@ -764,7 +763,7 @@
         // noinspection JSFileReferences
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         // noinspection JSFileReferences
-        import { getFirestore, collection, onSnapshot, addDoc, doc, deleteDoc, runTransaction, query, updateDoc, serverTimestamp, increment, writeBatch, Timestamp, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, addDoc, doc, deleteDoc, runTransaction, query, updateDoc, serverTimestamp, increment, writeBatch, Timestamp, setDoc, getDoc, getDocFromServer } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js";
         import {
             getAuth,
@@ -4229,29 +4228,108 @@
             }
         }
 
-        async function updateGameData() {
-            if (!state.fixture.id) return;
-            const fixtureRef = doc(state.db, FIXTURES_COLLECTION, state.fixture.id);
+        function scoreSnapshot(fixture) {
+            return { games: JSON.parse(JSON.stringify(fixture.games || [])), activeGameIndex: fixture.activeGameIndex || 0 };
+        }
+
+        function stableScore(value) {
+            if (Array.isArray(value)) return '[' + value.map(stableScore).join(',') + ']';
+            if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + stableScore(value[k])).join(',') + '}';
+            return JSON.stringify(value);
+        }
+
+        let scoreBaseline = null;
+        let scoreQueue = Promise.resolve(true);
+        let pendingScoreWrites = 0;
+        let scoreSaveFailed = false;
+        let lastScoreEdit = null;
+
+        function renderScoreSaveState(label) {
+            document.getElementById('score-save-status').textContent = label;
+            document.getElementById('reload-score-btn').classList.toggle('hidden', !scoreSaveFailed || pendingScoreWrites > 0);
+            document.getElementById('undo-score-btn').disabled = scoreSaveFailed || !lastScoreEdit ||
+                lastScoreEdit.fixtureId !== state.fixture.id || lastScoreEdit.gameIndex !== state.currentGameIndex;
+        }
+
+        function adoptLiveFixture(fixture) {
+            if (fixture.id !== state.fixture.id || (fixture.activeGameIndex || 0) !== state.currentGameIndex) lastScoreEdit = null;
+            state.fixture = fixture;
+            state.currentGameIndex = fixture.activeGameIndex || 0;
+            state.lastTurnSeq = fixture.games[state.currentGameIndex]?.turnSeq || 0;
+            scoreBaseline = fixture.id ? scoreSnapshot(fixture) : null;
+        }
+
+        async function reloadSavedScores() {
+            if (!state.fixture.id || pendingScoreWrites) return;
+            const id = state.fixture.id;
             try {
-                await safeFirebaseCall('updateGame', async () => {
-                    return await updateDoc(fixtureRef, {
-                        games: state.fixture.games,
-                        activeGameIndex: state.fixture.activeGameIndex || 0
-                    });
-                });
-            } catch (error) {
-                if (error.message.includes('Rate limit')) {
-                    showToast(error.message, 'error');
+                const saved = await getDocFromServer(doc(state.db, FIXTURES_COLLECTION, id));
+                const data = saved.data();
+                if (!saved.exists() || data.status !== 'live') {
+                    adoptLiveFixture({ id: null, games: [], activeGameIndex: 0, team: state.fixture.team });
                 } else {
-                    console.error("Error updating game data:", error);
-                    showToast("Could not save latest score, check connection.", 'error');
+                    adoptLiveFixture({ ...data, id });
                 }
+                scoreSaveFailed = false;
+                lastScoreEdit = null;
+                render();
+                renderScoreSaveState('Saved scores loaded. Check and re-enter any missing taps.');
+            } catch {
+                renderScoreSaveState('Not saved. Could not reload; check your connection.');
             }
+        }
+
+        function updateGameData() {
+            if (!state.fixture.id || !scoreBaseline || scoreSaveFailed) return Promise.resolve(false);
+            const fixtureRef = doc(state.db, FIXTURES_COLLECTION, state.fixture.id);
+            const expected = scoreBaseline;
+            const change = scoreSnapshot(state.fixture);
+            scoreBaseline = change;
+            pendingScoreWrites++;
+            renderScoreSaveState('Saving…');
+            const save = scoreQueue.then(async () => {
+                if (scoreSaveFailed) return false;
+                try {
+                    await runTransaction(state.db, async transaction => {
+                        const latest = await transaction.get(fixtureRef);
+                        if (!latest.exists() || latest.data().status !== 'live' ||
+                            stableScore(scoreSnapshot(latest.data())) !== stableScore(expected)) {
+                            throw new Error('score-conflict');
+                        }
+                        transaction.update(fixtureRef, change);
+                    });
+                    return true;
+                } catch (error) {
+                    scoreSaveFailed = true;
+                    lastScoreEdit = null;
+                    showToast(error.message === 'score-conflict' ?
+                        'Scores changed on another device. Reload and check your entries.' :
+                        'Score not saved. Check your connection and reload.', 'error');
+                    return false;
+                }
+            }).finally(() => {
+                pendingScoreWrites--;
+                renderScoreSaveState(scoreSaveFailed ? 'Not saved. Reload to check the score.' : (pendingScoreWrites ? 'Saving…' : 'Saved'));
+            });
+            scoreQueue = save;
+            return save;
+        }
+
+        function validHighCheckout(value) {
+            return Number.isInteger(value) && value >= 100 && value <= 170 && ![159, 162, 163, 165, 166, 168, 169].includes(value);
+        }
+
+        function gameIsComplete(game) {
+            const { legsWon, legsLost } = game;
+            const players = game.type === 'doubles' ? 2 : 1;
+            return Number.isInteger(legsWon) && Number.isInteger(legsLost) && legsWon >= 0 && legsLost >= 0 &&
+                Math.max(legsWon, legsLost) >= 2 && legsWon + legsLost <= 3 &&
+                game.playerIds?.length === players && game.playerIds.every(Boolean) && new Set(game.playerIds).size === players;
         }
 
         function updateStat(stat, value, playerIndex = 0) {
             const game = state.fixture.games[state.currentGameIndex];
-            if (!game) return;
+            if (!game || scoreSaveFailed) return;
 
             if (stat === 'legsWon' || stat === 'legsLost') {
                 if (value > 0) {
@@ -4267,6 +4345,10 @@
             if(stat.startsWith('scores') || stat === 'sillyThings') {
                 const playerScores = game.playerScores[playerIndex] || {};
                 playerScores[stat] = Math.max(0, (playerScores[stat] || 0) + value);
+                if (value < 0 && Array.isArray(playerScores[stat + 'List'])) {
+                    const removed = playerScores[stat + 'List'].pop();
+                    if (removed?.id === lastScoreEdit?.entryId) lastScoreEdit = null;
+                }
                 game.playerScores[playerIndex] = playerScores;
             } else {
                  game[stat] = Math.max(0, (game[stat] || 0) + value);
@@ -4403,24 +4485,33 @@
         // This function saves the final stats to the database.
         // It's been updated to be more robust, ensuring the singles/doubles
         // categories exist in Firestore before trying to save stats to them.
+        let finishingMatch = false;
         async function finishMatch(dotdPlayerId) {
-            const fixtureRef = doc(state.db, FIXTURES_COLLECTION, state.fixture.id);
-            const seasonId = state.fixture.seasonId;
-
+            if (finishingMatch || !state.fixture.id) return;
+            finishingMatch = true;
+            const fixtureId = state.fixture.id;
+            const fixtureRef = doc(state.db, FIXTURES_COLLECTION, fixtureId);
             try {
-                state.fixture.games.forEach(game => {
-                    if (!game.playerNames) {
-                        game.playerNames = game.playerIds.map(id =>
-                            state.players.find(p => p.id === id)?.name || 'Unknown'
-                        );
-                    }
-                });
+                if (!(await scoreQueue) || scoreSaveFailed) throw new Error('Reload and resolve the unsaved scores first.');
 
                 await runTransaction(state.db, async (transaction) => {
-                    const allPlayerIds = [...new Set(state.fixture.games.flatMap(game => game.playerIds))];
-                    if (dotdPlayerId && !allPlayerIds.includes(dotdPlayerId)) {
-                        allPlayerIds.push(dotdPlayerId);
+                    const fixtureDoc = await transaction.get(fixtureRef);
+                    const fixture = fixtureDoc.data();
+                    if (!fixtureDoc.exists() || fixture.status !== 'live') throw new Error('This match is no longer live.');
+                    const seasonId = fixture.seasonId;
+                    if (!seasonId || !fixture.games?.length || fixture.games.some(game => !gameIsComplete(game))) {
+                        throw new Error('Finish entering the lineup and results for every game first.');
                     }
+                    if (state.fixture.id !== fixtureId || !scoreBaseline ||
+                        stableScore(scoreSnapshot(fixture)) !== stableScore(scoreBaseline)) {
+                        throw new Error('Scores changed. Check the latest match results before finishing.');
+                    }
+                    const games = fixture.games.map(game => ({
+                        ...game,
+                        playerNames: game.playerIds.map(id => state.players.find(p => p.id === id)?.name || 'Unknown')
+                    }));
+                    const allPlayerIds = [...new Set(games.flatMap(game => game.playerIds))];
+                    if (dotdPlayerId && !allPlayerIds.includes(dotdPlayerId)) throw new Error('Choose a player from this fixture.');
 
                     console.log('[finishMatch] All player IDs:', allPlayerIds);
 
@@ -4433,8 +4524,8 @@
                     // Create enhanced audit log for match completion
                     const matchAuditData = {
                         action: 'match_completed',
-                        fixtureId: state.fixture.id,
-                        oppositionName: state.fixture.oppositionName,
+                        fixtureId,
+                        oppositionName: fixture.oppositionName,
                         seasonId: seasonId,
                         seasonName: state.seasons.find(s => s.id === seasonId)?.name || 'Unknown Season',
                         completedBy: state.userName || state.userEmail || 'Unknown',
@@ -4451,7 +4542,7 @@
                             playerId: dotdPlayerId,
                             playerName: state.players.find(p => p.id === dotdPlayerId)?.name || 'Unknown'
                         } : null,
-                        gameResults: state.fixture.games.map(game => ({
+                        gameResults: games.map(game => ({
                             title: game.title,
                             type: game.type,
                             playerNames: game.playerIds.map(id =>
@@ -4493,7 +4584,7 @@
                         if (!newStats[seasonId].singles) newStats[seasonId].singles = {};
                         if (!newStats[seasonId].doubles) newStats[seasonId].doubles = {};
 
-                        state.fixture.games.forEach(game => {
+                        games.forEach(game => {
                             if (!game.playerIds.includes(playerId)) return;
 
                             const playerIndex = game.playerIds.indexOf(playerId);
@@ -4561,7 +4652,7 @@
                     console.log('[finishMatch] All player updates:', Object.keys(playerUpdates));
 
                     // 3. WRITES: Perform all writes at the end.
-                    transaction.update(fixtureRef, { status: 'finished' });
+                    transaction.update(fixtureRef, { status: 'finished', games, finishedAt: serverTimestamp() });
 
                     // Use the SAME playerRefs that were used for reading
                     for (let i = 0; i < allPlayerIds.length; i++) {
@@ -4584,7 +4675,9 @@
 
             } catch (e) {
                 console.error("Transaction failed: ", e);
-                showToast("Failed to save match stats. Please try again.", 'error');
+                showToast(e.message || 'Failed to save match stats. Please try again.', 'error');
+            } finally {
+                finishingMatch = false;
             }
         }
         // --- FIX ENDS HERE ---
@@ -4701,7 +4794,7 @@ function closeFinePlayerModal() {
 
         function addScoreEntry(statType, playerIndex = 0) {
             const game = state.fixture.games[state.currentGameIndex];
-            if (!game) return;
+            if (!game || scoreSaveFailed) return;
             if (!game.playerScores) game.playerScores = [{}, {}];
             if (!game.playerScores[playerIndex]) game.playerScores[playerIndex] = {};
             const listKey = statType + 'List';
@@ -4709,9 +4802,7 @@ function closeFinePlayerModal() {
             const entryId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
             game.playerScores[playerIndex][listKey].push({ id: entryId, timestamp: new Date().toISOString() });
             game.playerScores[playerIndex][statType] = (game.playerScores[playerIndex][statType] || 0) + 1;
-            if (!state.scoreHistory) state.scoreHistory = [];
-            state.scoreHistory.push({ statType, playerIndex, entryId });
-            const labels = { scores80: '80+', scores100: '100+', scores120: '120+', scores140: '140+', scores180: '180', sillyThings: '?' };
+            lastScoreEdit = { fixtureId: state.fixture.id, gameIndex: state.currentGameIndex, statType, playerIndex, entryId };
             render();
             updateGameData();
         }
@@ -4725,9 +4816,18 @@ function closeFinePlayerModal() {
             const idx = list.findIndex(e => e.id === entryId);
             if (idx === -1) return;
             list.splice(idx, 1);
-            game.playerScores[playerIndex][statType] = list.length;
+            game.playerScores[playerIndex][statType] = Math.max(0, (game.playerScores[playerIndex][statType] || 0) - 1);
+            if (lastScoreEdit?.entryId === entryId) lastScoreEdit = null;
             render();
             updateGameData();
+        }
+
+        function undoLastScore() {
+            if (!lastScoreEdit || scoreSaveFailed || lastScoreEdit.fixtureId !== state.fixture.id ||
+                lastScoreEdit.gameIndex !== state.currentGameIndex) return;
+            const { entryId, statType, playerIndex } = lastScoreEdit;
+            lastScoreEdit = null;
+            removeScoreEntry(entryId, statType, playerIndex);
         }
 
         function renderScoreLists(game) {
@@ -4768,11 +4868,12 @@ function closeFinePlayerModal() {
                     scoreTypes.forEach(({ stat, label }) => {
                         const count = pScores[stat] || 0;
                         html += `
-                            <div class="flex items-center justify-center gap-2">
-                                <span class="text-sm font-medium text-gray-600 dark:text-gray-300 w-10 text-right">${label}</span>
-                                <button data-stat="${stat}" data-op="-1" data-player-index="${playerIndex}" class="stat-btn w-7 h-7 rounded-full bg-gray-300 dark:bg-gray-500 text-gray-700 dark:text-gray-200 font-bold text-sm leading-none">-</button>
-                                <span class="text-base font-bold dark:text-white w-6 text-center">${count}</span>
-                            </div>`;
+                            <div class="flex items-stretch gap-1">
+                            <button type="button" data-stat="${stat}" data-player-index="${playerIndex}" class="score-entry-btn flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-1 rounded-lg bg-emerald-700 px-2 font-semibold text-white hover:bg-emerald-800" aria-label="Add ${label} for player ${playerIndex + 1}">
+                                <span>${label}</span><span aria-hidden="true" class="text-xs tabular-nums">${count}</span>
+                            </button>
+                            <button type="button" data-stat="${stat}" data-op="-1" data-player-index="${playerIndex}" class="stat-btn min-h-[44px] min-w-[32px] rounded-lg bg-gray-200 text-gray-800 dark:bg-gray-600 dark:text-white disabled:opacity-40" aria-label="Remove ${label} for player ${playerIndex + 1}" ${count > 0 ? '' : 'disabled'}>−</button>
+                        </div>`;
                     });
                     html += '</div>';
                     container.innerHTML = html;
@@ -4799,30 +4900,11 @@ function closeFinePlayerModal() {
             }
         }
 
-        function openPlayerSelectForScore(statType) {
-            const game = state.fixture.games[state.currentGameIndex];
-            if (!game) return;
-            ui.finePlayerModal.list.innerHTML = '';
-            game.playerIds.forEach((playerId, index) => {
-                const player = state.players.find(p => p.id === playerId);
-                if (!player) return;
-                const btn = document.createElement('button');
-                btn.className = 'w-full bg-emerald-600 text-white py-3 px-4 rounded-xl hover:bg-emerald-700 transition-colors font-semibold';
-                btn.textContent = player.name;
-                btn.addEventListener('click', () => {
-                    addScoreEntry(statType, index);
-                    closeFinePlayerModal();
-                });
-                ui.finePlayerModal.list.appendChild(btn);
-            });
-            ui.finePlayerModal.overlay.classList.remove('hidden');
-            ui.finePlayerModal.overlay.classList.add('flex');
-            document.body.classList.add('modal-open');
-        }
-
         function openHCPlayerModal(value) {
             const game = state.fixture.games[state.currentGameIndex];
             if (!game) return;
+            const fixtureId = state.fixture.id;
+            const gameIndex = state.currentGameIndex;
             state.pendingHC = value;
             ui.hcPlayerModal.valueDisplay.textContent = value;
             ui.hcPlayerModal.list.innerHTML = '';
@@ -4833,11 +4915,20 @@ function closeFinePlayerModal() {
                 btn.className = 'w-full bg-emerald-600 text-white py-3 px-4 rounded-xl hover:bg-emerald-700 transition-colors font-semibold';
                 btn.textContent = player.name;
                 btn.addEventListener('click', () => {
-                    if (!game.playerScores[index]) game.playerScores[index] = {};
-                    game.playerScores[index].highCheckout = state.pendingHC;
-                    updateGameData();
+                    const active = state.fixture.games[gameIndex];
+                    if (scoreSaveFailed || state.fixture.id !== fixtureId || state.currentGameIndex !== gameIndex ||
+                        active?.playerIds[index] !== playerId) {
+                        closeHCPlayerModal();
+                        showToast('The game or player changed. Enter the checkout again.', 'warning');
+                        return;
+                    }
+                    active.playerScores ||= [];
+                    active.playerScores[index] ||= {};
+                    const best = active.playerScores[index].highCheckout || 0;
                     closeHCPlayerModal();
-                    showToast(`High checkout of ${state.pendingHC} recorded for ${player.name}!`);
+                    if (value <= best) { showToast(`Kept ${best} as ${player.name}’s high checkout.`); return; }
+                    active.playerScores[index].highCheckout = value;
+                    updateGameData();
                 });
                 ui.hcPlayerModal.list.appendChild(btn);
             });
@@ -4935,16 +5026,23 @@ function closeFinePlayerModal() {
             }
 
             if (JSON.stringify(game.playerIds) !== JSON.stringify(newPlayerIds)) {
-                game.playerScores = newPlayerIds.map(() => ({
-                    scores80: 0, scores100: 0, scores120: 0, scores140: 0, scores180: 0, sillyThings: 0
-                }));
+                // Once scoring starts, corrections need explicit attribution instead of silently moving
+                // stats or fines between people. Pre-game swaps are still allowed.
+                const hasEntries = (game.legsWon || 0) + (game.legsLost || 0) > 0 || game.highCheckout ||
+                    game.fines || game.finesList?.length || game.playerScores?.some(scores =>
+                        Object.values(scores || {}).some(v => Array.isArray(v) ? v.length > 0 : Boolean(v)));
+                if (hasEntries) {
+                    showToast('This game already has entries. Clear or correct those entries before changing players.', 'warning');
+                    return;
+                }
+                game.playerScores = newPlayerIds.map(() => ({}));
                 game.playerIds = newPlayerIds;
+                lastScoreEdit = null;
             }
 
             closeChangePlayersModal();
             render();
-            await updateGameData();
-            showToast('Players updated!');
+            if (await updateGameData()) showToast('Players updated!');
         }
 
         function removeFine(fineId) {
@@ -5440,15 +5538,10 @@ function closeFinePlayerModal() {
                     const userTeam = state.userTeam || state.activeMatchView;
                     const activeFixture = allFixtures.find(f => f.status === 'live' && f.team === userTeam);
 
-                    if (activeFixture) {
-                        state.fixture = activeFixture;
-                        state.currentGameIndex = activeFixture.activeGameIndex || 0;
-                        state.fixture.activeGameIndex = state.currentGameIndex;
-                        state.lastTurnSeq = state.fixture.games[state.currentGameIndex]?.turnSeq || 0;
-                    } else {
-                        state.fixture = { id: null, games: [], activeGameIndex: 0, team: userTeam };
-                        state.currentGameIndex = 0;
-                        state.lastTurnSeq = 0;
+                    if (!pendingScoreWrites && !scoreSaveFailed) {
+                        const nextFixture = activeFixture || { id: null, games: [], activeGameIndex: 0, team: userTeam };
+                        adoptLiveFixture(nextFixture);
+                        renderScoreSaveState(activeFixture ? 'Saved' : 'Ready');
                     }
 
                     state.previousFixtures = allFixtures
@@ -5623,7 +5716,7 @@ function closeFinePlayerModal() {
                 }
             };
             ui.prevGameBtn.addEventListener('click', () => {
-                if (state.currentGameIndex > 0) {
+                if (!scoreSaveFailed && state.currentGameIndex > 0) {
                     triggerHaptic('light');
                     state.currentGameIndex--;
                     state.fixture.activeGameIndex = state.currentGameIndex;
@@ -5635,7 +5728,7 @@ function closeFinePlayerModal() {
                 }
             });
             ui.nextGameBtn.addEventListener('click', () => {
-                if (state.currentGameIndex < state.fixture.games.length - 1) {
+                if (!scoreSaveFailed && state.currentGameIndex < state.fixture.games.length - 1) {
                     triggerHaptic('light');
                     state.currentGameIndex++;
                     state.fixture.activeGameIndex = state.currentGameIndex;
@@ -5647,7 +5740,10 @@ function closeFinePlayerModal() {
                 }
             });
 
+            document.getElementById('reload-score-btn').addEventListener('click', reloadSavedScores);
+            document.getElementById('undo-score-btn').addEventListener('click', undoLastScore);
             ui.liveMatchContent.addEventListener('click', (e) => {
+                if (scoreSaveFailed) return;
                 const statBtn = e.target.closest('.stat-btn');
                 if (statBtn) {
                      triggerHaptic('light');
@@ -5659,12 +5755,10 @@ function closeFinePlayerModal() {
                 const scoreEntryBtn = e.target.closest('.score-entry-btn');
                 if (scoreEntryBtn) {
                     triggerHaptic('light');
-                    const game = state.fixture.games[state.currentGameIndex];
-                    const isDoubles = game && game.playerIds.length > 1;
-                    if (isDoubles) {
-                        openPlayerSelectForScore(scoreEntryBtn.dataset.stat);
-                    } else {
-                        addScoreEntry(scoreEntryBtn.dataset.stat, 0);
+                    const game = state.fixture?.games?.[state.currentGameIndex];
+                    const playerIndex = Number(scoreEntryBtn.dataset.playerIndex);
+                    if (game && Number.isInteger(playerIndex) && playerIndex >= 0 && playerIndex < game.playerIds.length) {
+                        addScoreEntry(scoreEntryBtn.dataset.stat, playerIndex);
                     }
                     return;
                 }
@@ -5831,18 +5925,18 @@ function closeFinePlayerModal() {
             });
             document.getElementById('log-hc-btn').addEventListener('click', () => {
                 const game = state.fixture.games[state.currentGameIndex];
-                if (!game) return;
-                const value = parseInt(ui.highCheckoutInput.value) || 0;
-                if (!value) { showToast('Please enter a high checkout value.', 'warning'); return; }
+                if (!game || scoreSaveFailed) return;
+                const value = Number(ui.highCheckoutInput.value);
+                if (!validHighCheckout(value)) { showToast('Enter a possible double-out checkout from 100 to 170.', 'warning'); return; }
                 const isDoubles = game.playerIds.length > 1;
                 if (isDoubles) {
                     openHCPlayerModal(value);
                     ui.highCheckoutInput.value = '';
                 } else {
-                    game.highCheckout = value;
                     ui.highCheckoutInput.value = '';
+                    if (value <= (game.highCheckout || 0)) { showToast(`Kept ${game.highCheckout} as the high checkout.`); return; }
+                    game.highCheckout = value;
                     updateGameData();
-                    showToast(`High checkout of ${value} recorded!`);
                 }
             });
             ui.highCheckoutInput.addEventListener('keydown', (e) => {
@@ -5914,8 +6008,10 @@ function closeFinePlayerModal() {
             ui.dotdModal.finish.addEventListener('click', () => {
                 triggerHaptic('heavy');
                 const selectedPlayer = document.querySelector('input[name="dotd-vote"]:checked');
-                finishMatch(selectedPlayer ? selectedPlayer.value : null);
+                if (!selectedPlayer) { showToast('Pick a player or finish without a vote.', 'warning'); return; }
+                finishMatch(selectedPlayer.value);
             });
+            document.getElementById('finish-without-vote-btn').addEventListener('click', () => finishMatch(null));
 
             document.getElementById('dotd-close-btn').addEventListener('click', () => {
                 ui.dotdModal.overlay.classList.add('hidden');
